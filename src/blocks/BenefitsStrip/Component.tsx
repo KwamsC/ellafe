@@ -28,7 +28,7 @@ export const BenefitsStripBlock: React.FC<BenefitsStripBlockProps> = ({
     columnClass[Math.min(items.length, 4) as keyof typeof columnClass];
 
   return (
-    <section className="bg-paper" data-theme="light">
+    <section className="bg-paper py-16" data-theme="light">
       <div className="mx-auto flex w-full max-w-[1280px] flex-col gap-[13px] px-6 py-5 md:px-12">
         <ul className={`grid grid-cols-1 gap-6 ${columns}`}>
           {items.map((benefit) => (
