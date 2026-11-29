@@ -29,7 +29,7 @@ export const BenefitsStripBlock: React.FC<BenefitsStripBlockProps> = ({
 
   return (
     <section className="bg-paper py-16" data-theme="light">
-      <div className="mx-auto flex w-full max-w-[1280px] flex-col gap-[13px] px-6 py-5 md:px-12">
+      <div className="mx-auto flex w-full max-w-7xl flex-col gap-3.25 px-6 py-5 md:px-12">
         <ul className={`grid grid-cols-1 gap-6 ${columns}`}>
           {items.map((benefit) => (
             <li
@@ -38,10 +38,10 @@ export const BenefitsStripBlock: React.FC<BenefitsStripBlockProps> = ({
             >
               <img alt="" height={32} src={icons[benefit.icon]} width={32} />
               <div className="flex flex-col gap-1.5">
-                <p className="font-sans text-xs font-medium leading-[18px] tracking-[1.2px] text-espresso uppercase">
+                <p className="font-sans text-xs font-medium leading-4.5 tracking-[1.2px] text-espresso uppercase">
                   {benefit.heading}
                 </p>
-                <p className="whitespace-pre-line font-sans text-sm leading-[22px] text-muted-foreground">
+                <p className="whitespace-pre-line font-sans text-sm leading-5.5 text-muted-foreground">
                   {benefit.description}
                 </p>
               </div>
