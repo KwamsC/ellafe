@@ -1,20 +1,30 @@
-import type { CollectionConfig } from 'payload'
+import type { Access, CollectionConfig } from 'payload'
 
 import { adminOnly } from '@/access/adminOnly'
 import { adminOnlyFieldAccess } from '@/access/adminOnlyFieldAccess'
 import { adminOrSelf } from '@/access/adminOrSelf'
 import { checkRole } from '@/access/utilities'
-import { publicAccess } from '@/access/publicAccess'
 
 import { forgotPasswordHTML, forgotPasswordSubject } from '@/emails/forgotPassword'
 
 import { ensureFirstUserIsAdmin } from './Users/hooks/ensureFirstUserIsAdmin'
 
+const adminOrFirstUser: Access = async ({ req }) => {
+  if (req.user && checkRole(['admin'], req.user)) return true
+
+  const users = await req.payload.count({
+    collection: 'users',
+    overrideAccess: true,
+  })
+
+  return users.totalDocs === 0
+}
+
 export const Users: CollectionConfig = {
   slug: 'users',
   access: {
     admin: ({ req: { user } }) => checkRole(['admin'], user),
-    create: publicAccess,
+    create: adminOrFirstUser,
     delete: adminOnly,
     read: adminOrSelf,
     unlock: adminOnly,

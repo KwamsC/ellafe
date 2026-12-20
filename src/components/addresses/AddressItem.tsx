@@ -2,7 +2,6 @@
 
 import React from 'react'
 import type { Address } from '@/payload-types'
-import { CreateAddressModal } from '@/components/addresses/CreateAddressModal'
 import { defaultCountries } from '@payloadcms/plugin-ecommerce/client/react'
 
 const countryLabel = (value?: string) => {
@@ -17,18 +16,10 @@ const countryLabel = (value?: string) => {
 type Props = {
   address: Partial<Omit<Address, 'country'>> & { country?: string }
   actions?: React.ReactNode
-  beforeActions?: React.ReactNode
-  afterActions?: React.ReactNode
   hideActions?: boolean
 }
 
-export const AddressItem: React.FC<Props> = ({
-  address,
-  actions,
-  hideActions = false,
-  beforeActions,
-  afterActions,
-}) => {
+export const AddressItem: React.FC<Props> = ({ address, actions, hideActions = false }) => {
   if (!address) {
     return null
   }
@@ -53,25 +44,8 @@ export const AddressItem: React.FC<Props> = ({
         {address.phone ? <p>{address.phone}</p> : null}
       </address>
 
-      {!hideActions && (actions || address.id) ? (
-        <div className="flex shrink-0 flex-col gap-2">
-          {actions ? (
-            actions
-          ) : (
-            <>
-              {beforeActions}
-              {address.id ? (
-                <CreateAddressModal
-                  addressID={address.id}
-                  initialData={address}
-                  buttonText={'Edit'}
-                  modalTitle={'Edit address'}
-                />
-              ) : null}
-              {afterActions}
-            </>
-          )}
-        </div>
+      {!hideActions && actions ? (
+        <div className="flex shrink-0 flex-col gap-2">{actions}</div>
       ) : null}
     </div>
   )

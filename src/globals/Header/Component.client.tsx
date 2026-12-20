@@ -1,6 +1,6 @@
 'use client'
 import { useHeaderTheme } from '@/providers/HeaderTheme'
-import { Menu, User } from 'lucide-react'
+import { Menu, Package } from 'lucide-react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import React, { Suspense, useEffect, useState } from 'react'
@@ -131,6 +131,18 @@ export const HeaderClient: React.FC<HeaderClientProps> = ({ data }) => {
                           </SheetClose>
                         )
                       })}
+                      <SheetClose asChild>
+                        <Link
+                          aria-current={pathname === '/find-order' ? 'page' : undefined}
+                          className={cn(
+                            'inline-flex h-12 items-center border-b font-sans text-base leading-6 text-ink focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-bronze',
+                            pathname === '/find-order' ? 'border-espresso' : 'border-subtle',
+                          )}
+                          href="/find-order"
+                        >
+                          Find order
+                        </Link>
+                      </SheetClose>
                     </nav>
                   </SheetContent>
                 </Sheet>
@@ -141,14 +153,16 @@ export const HeaderClient: React.FC<HeaderClientProps> = ({ data }) => {
             </>
           )}
           <Link
-            aria-label="Account"
+            aria-label="Find order"
             className={cn(
               'inline-flex size-11 items-center justify-center text-current transition-colors focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-bronze',
-              pathname.startsWith('/account') || pathname === '/login' ? 'opacity-100' : 'opacity-90',
+              pathname === '/find-order' || pathname.startsWith('/orders/')
+                ? 'opacity-100'
+                : 'opacity-90',
             )}
-            href="/account"
+            href="/find-order"
           >
-            <User aria-hidden className="size-5" strokeWidth={1.5} />
+            <Package aria-hidden className="size-5" strokeWidth={1.5} />
           </Link>
           <Suspense fallback={null}>
             <Cart />

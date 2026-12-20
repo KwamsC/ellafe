@@ -49,37 +49,39 @@ export async function Footer() {
           </nav>
         ) : null}
 
-        {legalItems.length || socialItems.length ? (
-          <div className="flex flex-col gap-8 md:col-span-4">
-            {legalItems.length ? (
-              <nav aria-label="Service" className="flex flex-col gap-3">
-                <p className="font-sans text-xs tracking-[0.16em] text-bronze uppercase">Service</p>
-                {legalItems.map(({ link }, i) => (
-                  <CMSLink
-                    className="font-sans text-sm leading-6 text-inverse-muted transition-colors hover:text-paper"
-                    key={i}
-                    {...link}
-                  />
-                ))}
-              </nav>
-            ) : null}
-            {socialItems.length ? (
-              <nav aria-label="Social" className="flex flex-wrap gap-4">
-                {socialItems.map((item, i) => (
-                  <a
-                    className="font-sans text-sm leading-6 text-inverse-muted transition-colors hover:text-paper"
-                    href={item.url}
-                    key={item.id ?? i}
-                    rel="noopener noreferrer"
-                    target="_blank"
-                  >
-                    {socialLabel[item.platform] || item.platform}
-                  </a>
-                ))}
-              </nav>
-            ) : null}
-          </div>
-        ) : null}
+        <div className="flex flex-col gap-8 md:col-span-4">
+          <nav aria-label="Service" className="flex flex-col gap-3">
+            <p className="font-sans text-xs tracking-[0.16em] text-bronze uppercase">Service</p>
+            <Link
+              className="font-sans text-sm leading-6 text-inverse-muted transition-colors hover:text-paper"
+              href="/find-order"
+            >
+              Find order
+            </Link>
+            {legalItems.map(({ link }, i) => (
+              <CMSLink
+                className="font-sans text-sm leading-6 text-inverse-muted transition-colors hover:text-paper"
+                key={i}
+                {...link}
+              />
+            ))}
+          </nav>
+          {socialItems.length ? (
+            <nav aria-label="Social" className="flex flex-wrap gap-4">
+              {socialItems.map((item, i) => (
+                <a
+                  className="font-sans text-sm leading-6 text-inverse-muted transition-colors hover:text-paper"
+                  href={item.url}
+                  key={item.id ?? i}
+                  rel="noopener noreferrer"
+                  target="_blank"
+                >
+                  {socialLabel[item.platform] || item.platform}
+                </a>
+              ))}
+            </nav>
+          ) : null}
+        </div>
       </div>
     </footer>
   )

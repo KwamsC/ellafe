@@ -23,12 +23,36 @@ const realpath = (value: string) => (fs.existsSync(value) ? fs.realpathSync(valu
 const isCLI = process.argv.some((value) => realpath(value).endsWith(path.join('payload', 'bin.js')))
 const isProduction = process.env.NODE_ENV === 'production'
 
+const serializeLogValue = (value: object) => {
+  if (value instanceof Error) {
+    return {
+      name: value.name,
+      message: value.message,
+      stack: value.stack,
+    }
+  }
+
+  return value
+}
+
 const createLog =
   (level: string, fn: typeof console.log) => (objOrMsg: object | string, msg?: string) => {
-    if (typeof objOrMsg === 'string') {
-      fn(JSON.stringify({ level, msg: objOrMsg }))
-    } else {
-      fn(JSON.stringify({ level, ...objOrMsg, msg: msg ?? (objOrMsg as { msg?: string }).msg }))
+    try {
+      if (typeof objOrMsg === 'string') {
+        fn(JSON.stringify({ level, msg: objOrMsg }))
+        return
+      }
+
+      const payload = serializeLogValue(objOrMsg)
+      fn(
+        JSON.stringify({
+          level,
+          ...payload,
+          msg: msg ?? (payload as { msg?: string }).msg,
+        }),
+      )
+    } catch {
+      fn(JSON.stringify({ level, msg: msg ?? 'Failed to serialize log payload' }))
     }
   }
 

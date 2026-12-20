@@ -5,7 +5,6 @@ import { Price } from '@/components/Price'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { useAuth } from '@/providers/Auth'
 import { useTheme } from '@/providers/Theme'
 import { Elements } from '@stripe/react-stripe-js'
 import { loadStripe } from '@stripe/stripe-js'
@@ -15,8 +14,7 @@ import React, { Suspense, useCallback, useEffect, useMemo, useRef, useState } fr
 
 import { cssVariables } from '@/cssVariables'
 import { CheckoutForm } from '@/components/forms/CheckoutForm'
-import { useAddresses, useCart, usePayments } from '@payloadcms/plugin-ecommerce/client/react'
-import { CheckoutAddresses } from '@/components/checkout/CheckoutAddresses'
+import { useCart, usePayments } from '@payloadcms/plugin-ecommerce/client/react'
 import { CheckoutOrderSummary } from '@/components/checkout/CheckoutOrderSummary'
 import { CheckoutProgress, type CheckoutStep } from '@/components/checkout/CheckoutProgress'
 import { Address, Cart } from '@/payload-types'
@@ -33,7 +31,6 @@ const stripe = loadStripe(apiKey)
 const isValidEmail = (value: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.trim())
 
 export const CheckoutPage: React.FC = () => {
-  const { user } = useAuth()
   const router = useRouter()
   const { cart } = useCart<Cart>()
   const [error, setError] = useState<null | string>(null)
@@ -42,7 +39,6 @@ export const CheckoutPage: React.FC = () => {
   const [paymentData, setPaymentData] = useState<null | Record<string, unknown>>(null)
   const [isInitiatingPayment, setIsInitiatingPayment] = useState(false)
   const { initiatePayment } = usePayments()
-  const { addresses } = useAddresses()
   const [shippingAddress, setShippingAddress] = useState<Partial<Address>>()
   const [billingAddress, setBillingAddress] = useState<Partial<Address>>()
   const [billingAddressSameAsShipping, setBillingAddressSameAsShipping] = useState(true)
@@ -50,8 +46,8 @@ export const CheckoutPage: React.FC = () => {
   const paymentHeadingRef = useRef<HTMLHeadingElement>(null)
 
   const cartIsEmpty = !cart || !cart.items || !cart.items.length
-  const contactEmail = user?.email || email
-  const contactReady = Boolean(user || isValidEmail(email))
+  const contactEmail = email.trim()
+  const contactReady = isValidEmail(email)
   const deliveryReady = Boolean(
     shippingAddress && (billingAddressSameAsShipping || billingAddress),
   )
@@ -61,15 +57,6 @@ export const CheckoutPage: React.FC = () => {
   const currentStep: CheckoutStep = paymentReady ? 'payment' : contactReady ? 'delivery' : 'contact'
 
   const locked = Boolean(paymentData) || isInitiatingPayment
-
-  useEffect(() => {
-    if (!shippingAddress && addresses && addresses.length > 0) {
-      const defaultAddress = addresses[0]
-      if (defaultAddress) {
-        setShippingAddress(defaultAddress)
-      }
-    }
-  }, [addresses, shippingAddress])
 
   useEffect(() => {
     if (paymentReady) {
@@ -168,53 +155,34 @@ export const CheckoutPage: React.FC = () => {
       <div className="flex grow flex-col items-stretch justify-stretch gap-10 lg:flex-row lg:gap-16">
         <div className="order-2 flex basis-full flex-col justify-stretch gap-12 lg:order-1 lg:basis-2/3">
           <section aria-labelledby="checkout-contact-heading" id="checkout-form">
-            <div className="mb-6 flex items-end justify-between gap-4">
+            <div className="mb-6">
               <h2 className="font-display text-[28px] leading-9 text-ink" id="checkout-contact-heading">
                 Contact
               </h2>
-              {!user ? (
-                <p className="font-sans text-sm text-muted-foreground">
-                  Have an account?{' '}
-                  <Link className="text-ink underline-offset-4 hover:underline" href="/login">
-                    Log in
-                  </Link>
-                </p>
-              ) : null}
             </div>
 
-            {user ? (
-              <div className="border border-subtle bg-linen/50 p-5">
-                <p className="font-sans text-base text-ink">{user.email}</p>
-                <p className="mt-2 font-sans text-sm text-muted-foreground">
-                  Signed in. Not you?{' '}
-                  <Link className="text-ink underline-offset-4 hover:underline" href="/logout">
-                    Log out
-                  </Link>
-                </p>
-              </div>
-            ) : (
-              <FormItem>
-                <Label htmlFor="email">
-                  Email<span aria-hidden="true">*</span>
-                  <span className="sr-only"> required</span>
-                </Label>
-                <Input
-                  aria-describedby="email-hint"
-                  autoComplete="email"
-                  disabled={locked}
-                  id="email"
-                  inputMode="email"
-                  name="email"
-                  onChange={(event) => setEmail(event.target.value)}
-                  required
-                  type="email"
-                  value={email}
-                />
-                <p className="font-sans text-sm text-muted-foreground" id="email-hint">
-                  We’ll send your order confirmation here. Guest checkout is available.
-                </p>
-              </FormItem>
-            )}
+            <FormItem>
+              <Label htmlFor="email">
+                Email<span aria-hidden="true">*</span>
+                <span className="sr-only"> required</span>
+              </Label>
+              <Input
+                aria-describedby="email-hint"
+                autoComplete="email"
+                disabled={locked}
+                id="email"
+                inputMode="email"
+                name="email"
+                onChange={(event) => setEmail(event.target.value)}
+                required
+                type="email"
+                value={email}
+              />
+              <p className="font-sans text-sm text-muted-foreground" id="email-hint">
+                We’ll send your order confirmation here. You can check this order later with your
+                email and order ID.
+              </p>
+            </FormItem>
           </section>
 
           <section aria-labelledby="checkout-delivery-heading">
@@ -251,13 +219,6 @@ export const CheckoutPage: React.FC = () => {
                   address={shippingAddress}
                 />
               </div>
-            ) : user ? (
-              <CheckoutAddresses
-                disabled={!contactReady || locked}
-                idPrefix="shipping-address"
-                selectedAddress={shippingAddress}
-                setAddress={setShippingAddress}
-              />
             ) : (
               <AddressForm
                 callback={(address) => {
@@ -311,15 +272,6 @@ export const CheckoutPage: React.FC = () => {
                       address={billingAddress}
                     />
                   </div>
-                ) : user ? (
-                  <CheckoutAddresses
-                    description="Choose a billing address, or add a new one."
-                    disabled={!contactReady || locked}
-                    heading="Billing addresses"
-                    idPrefix="billing-address"
-                    selectedAddress={billingAddress}
-                    setAddress={setBillingAddress}
-                  />
                 ) : (
                   <AddressForm
                     callback={(address) => {

@@ -9,7 +9,6 @@ import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { ChevronLeftIcon } from 'lucide-react'
 import { ProductItem } from '@/components/ProductItem'
-import { headers as getHeaders } from 'next/headers.js'
 import configPromise from '@payload-config'
 import { getPayload } from 'payload'
 import { OrderStatus } from '@/components/OrderStatus'
@@ -22,13 +21,15 @@ type PageProps = {
   searchParams: Promise<{ email?: string; accessToken?: string }>
 }
 
-export default async function Order({ params, searchParams }: PageProps) {
-  const headers = await getHeaders()
+export default async function OrderPage({ params, searchParams }: PageProps) {
   const payload = await getPayload({ config: configPromise })
-  const { user } = await payload.auth({ headers })
 
   const { id } = await params
   const { email = '', accessToken = '' } = await searchParams
+
+  if (!email || !accessToken) {
+    notFound()
+  }
 
   let order: Order | null = null
 
@@ -37,8 +38,7 @@ export default async function Order({ params, searchParams }: PageProps) {
       docs: [orderResult],
     } = await payload.find({
       collection: 'orders',
-      user,
-      overrideAccess: !Boolean(user),
+      overrideAccess: true,
       depth: 2,
       where: {
         and: [
@@ -47,30 +47,16 @@ export default async function Order({ params, searchParams }: PageProps) {
               equals: id,
             },
           },
-          ...(user
-            ? [
-                {
-                  customer: {
-                    equals: user.id,
-                  },
-                },
-              ]
-            : [
-                {
-                  accessToken: {
-                    equals: accessToken,
-                  },
-                },
-                ...(email
-                  ? [
-                      {
-                        customerEmail: {
-                          equals: email,
-                        },
-                      },
-                    ]
-                  : []),
-              ]),
+          {
+            accessToken: {
+              equals: accessToken,
+            },
+          },
+          {
+            customerEmail: {
+              equals: email,
+            },
+          },
         ],
       },
       select: {
@@ -78,7 +64,6 @@ export default async function Order({ params, searchParams }: PageProps) {
         currency: true,
         items: true,
         customerEmail: true,
-        customer: true,
         status: true,
         createdAt: true,
         updatedAt: true,
@@ -86,22 +71,11 @@ export default async function Order({ params, searchParams }: PageProps) {
       },
     })
 
-    const canAccessAsGuest =
-      !user &&
-      email &&
-      accessToken &&
+    if (
       orderResult &&
       orderResult.customerEmail &&
       orderResult.customerEmail === email
-    const canAccessAsUser =
-      user &&
-      orderResult &&
-      orderResult.customer &&
-      (typeof orderResult.customer === 'object'
-        ? orderResult.customer.id
-        : orderResult.customer) === user.id
-
-    if (orderResult && (canAccessAsGuest || canAccessAsUser)) {
+    ) {
       order = orderResult
     }
   } catch (error) {
@@ -115,16 +89,12 @@ export default async function Order({ params, searchParams }: PageProps) {
   return (
     <div>
       <div className="mb-8 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-        {user ? (
-          <Button asChild variant="ghost">
-            <Link href="/orders">
-              <ChevronLeftIcon />
-              All orders
-            </Link>
-          </Button>
-        ) : (
-          <div />
-        )}
+        <Button asChild variant="ghost">
+          <Link href="/find-order">
+            <ChevronLeftIcon />
+            Find order
+          </Link>
+        </Button>
 
         <h1 className="font-display text-[32px] leading-10 text-ink">{`Order ${order.id}`}</h1>
       </div>
@@ -208,6 +178,10 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
       title: `Order ${id}`,
       url: `/orders/${id}`,
     }),
+    robots: {
+      follow: false,
+      index: false,
+    },
     title: `Order ${id}`,
   }
 }

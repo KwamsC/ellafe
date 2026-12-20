@@ -89,6 +89,7 @@ export function customerOrderConfirmation(order: Order): { html: string; subject
         <p style="margin:0;font-family:${sans};font-size:12px;line-height:16px;letter-spacing:0.14em;text-transform:uppercase;color:#94734d;">Order #${order.id}</p>
         ${itemsTable(order)}
         ${totalRow(order)}
+        <p style="margin:20px 0 0;">You can reopen this order from the button below. If you need a new link later, visit ${escapeHtml(getServerSideURL())}/find-order and enter this email address with order ID ${escapeHtml(String(order.id))}.</p>
       `,
       cta: {
         href: viewURL,
@@ -131,7 +132,7 @@ export function orderAccessEmail(order: Order, orderURL: string): { html: string
   return {
     html: renderEmail({
       bodyHtml: `
-        <p style="margin:0;">Use the link below to view order #${order.id}. It opens this order only, and you can request a new link whenever you need it.</p>
+        <p style="margin:0;">Use the link below to view order #${order.id}. It opens this order only. You can request a new link at any time with your email and order ID.</p>
       `,
       cta: {
         href: orderURL,

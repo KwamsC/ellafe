@@ -1,0 +1,72 @@
+diff --git a/dist/payments/adapters/stripe/confirmOrder.js b/dist/payments/adapters/stripe/confirmOrder.js
+index 14035842acc0f1fa5544d9f3825dc9dd2bac24a6..e2385262b73c34b40724f34b3d7e6a871b6d3992 100644
+--- a/dist/payments/adapters/stripe/confirmOrder.js
++++ b/dist/payments/adapters/stripe/confirmOrder.js
+@@ -14,6 +14,8 @@ export const confirmOrder = (props)=>async ({ data, finalizeOrder, req, transact
+             throw new Error('Core order finalizer is required');
+         }
+         const stripe = new Stripe(secretKey, {
++            // Cloudflare Workers cannot use Stripe's Node https client.
++            httpClient: Stripe.createFetchHttpClient(),
+             // API version can only be the latest, stripe recommends ts ignoring it
+             // eslint-disable-next-line @typescript-eslint/ban-ts-comment
+             // @ts-ignore - ignoring since possible versions are not type safe, only the latest version is recognised
+@@ -64,7 +66,13 @@ export const confirmOrder = (props)=>async ({ data, finalizeOrder, req, transact
+                     amount: transaction.amount,
+                     currency: transaction.currency,
+                     ...purchaser,
+-                    items: cartItemsSnapshot,
++                    items: Array.isArray(cartItemsSnapshot) ? cartItemsSnapshot.map((item)=>{
++                        if (!item || typeof item !== 'object') {
++                            return item;
++                        }
++                        const { id: _id, ...orderItem } = item;
++                        return orderItem;
++                    }) : cartItemsSnapshot,
+                     shippingAddress,
+                     status: 'processing'
+                 },
+diff --git a/dist/payments/adapters/stripe/endpoints/webhooks.js b/dist/payments/adapters/stripe/endpoints/webhooks.js
+index 3be81e5c23e9d9bfe86c80a7795be9b7e435f307..57e4583789f9581fd2b8d671f0505eabea12433b 100644
+--- a/dist/payments/adapters/stripe/endpoints/webhooks.js
++++ b/dist/payments/adapters/stripe/endpoints/webhooks.js
+@@ -5,6 +5,8 @@ export const webhooksEndpoint = (props)=>{
+         let returnStatus = 200;
+         if (webhookSecret && secretKey && req.text) {
+             const stripe = new Stripe(secretKey, {
++                // Cloudflare Workers cannot use Stripe's Node https client.
++                httpClient: Stripe.createFetchHttpClient(),
+                 // API version can only be the latest, stripe recommends ts ignoring it
+                 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
+                 // @ts-ignore - ignoring since possible versions are not type safe, only the latest version is recognised
+@@ -19,7 +21,7 @@ export const webhooksEndpoint = (props)=>{
+             if (stripeSignature) {
+                 let event;
+                 try {
+-                    event = stripe.webhooks.constructEvent(body, stripeSignature, webhookSecret);
++                    event = await stripe.webhooks.constructEventAsync(body, stripeSignature, webhookSecret);
+                 } catch (err) {
+                     const msg = err instanceof Error ? err.message : JSON.stringify(err);
+                     req.payload.logger.error(`Error constructing Stripe event: ${msg}`);
+diff --git a/dist/payments/adapters/stripe/initiatePayment.js b/dist/payments/adapters/stripe/initiatePayment.js
+index bb8e88044d391f4a3e960e90d523b4314fd1563c..97600477bc3abe2f04c623535d24d7e2d181eaeb 100644
+--- a/dist/payments/adapters/stripe/initiatePayment.js
++++ b/dist/payments/adapters/stripe/initiatePayment.js
+@@ -24,6 +24,8 @@ export const initiatePayment = (props)=>async ({ data, req, transactionsSlug })=
+             throw new Error('A valid amount is required to initiate a payment.');
+         }
+         const stripe = new Stripe(secretKey, {
++            // Cloudflare Workers cannot use Stripe's Node https client.
++            httpClient: Stripe.createFetchHttpClient(),
+             // API version can only be the latest, stripe recommends ts ignoring it
+             // eslint-disable-next-line @typescript-eslint/ban-ts-comment
+             // @ts-ignore - ignoring since possible versions are not type safe, only the latest version is recognised
+@@ -47,7 +49,7 @@ export const initiatePayment = (props)=>async ({ data, req, transactionsSlug })=
+                 const variantID = item.variant ? typeof item.variant === 'object' ? item.variant.id : item.variant : undefined;
+                 // Preserve any additional custom properties (e.g., deliveryOption, customizations)
+                 // that may have been added via cartItemMatcher
+-                const { product: _product, variant: _variant, ...customProperties } = item;
++                const { id: _id, product: _product, variant: _variant, ...customProperties } = item;
+                 return {
+                     ...customProperties,
+                     product: productID,

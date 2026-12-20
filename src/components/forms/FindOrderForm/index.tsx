@@ -5,7 +5,6 @@ import { FormItem } from '@/components/forms/FormItem'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { useAuth } from '@/providers/Auth'
 import React, { Fragment, useCallback, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { sendOrderAccessEmail } from './sendOrderAccessEmail'
@@ -15,12 +14,7 @@ type FormData = {
   orderID: string
 }
 
-type Props = {
-  initialEmail?: string
-}
-
-export const FindOrderForm: React.FC<Props> = ({ initialEmail }) => {
-  const { user } = useAuth()
+export const FindOrderForm: React.FC = () => {
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [submitError, setSubmitError] = useState<string | null>(null)
   const [success, setSuccess] = useState(false)
@@ -29,11 +23,7 @@ export const FindOrderForm: React.FC<Props> = ({ initialEmail }) => {
     formState: { errors },
     handleSubmit,
     register,
-  } = useForm<FormData>({
-    defaultValues: {
-      email: initialEmail || user?.email,
-    },
-  })
+  } = useForm<FormData>()
 
   const onSubmit = useCallback(async (data: FormData) => {
     setIsSubmitting(true)
@@ -82,6 +72,7 @@ export const FindOrderForm: React.FC<Props> = ({ initialEmail }) => {
             Email address
           </Label>
           <Input
+            autoComplete="email"
             id="email"
             {...register('email', { required: 'Email is required.' })}
             type="email"
