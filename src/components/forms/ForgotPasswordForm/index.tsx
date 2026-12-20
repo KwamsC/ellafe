@@ -26,16 +26,13 @@ export const ForgotPasswordForm: React.FC = () => {
   } = useForm<FormData>()
 
   const onSubmit = useCallback(async (data: FormData) => {
-    const response = await fetch(
-      `${getClientSideURL()}/api/users/forgot-password`,
-      {
-        body: JSON.stringify(data),
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        method: 'POST',
+    const response = await fetch(`${getClientSideURL()}/api/users/forgot-password`, {
+      body: JSON.stringify(data),
+      headers: {
+        'Content-Type': 'application/json',
       },
-    )
+      method: 'POST',
+    })
 
     if (response.ok) {
       setSuccess(true)
@@ -51,14 +48,11 @@ export const ForgotPasswordForm: React.FC = () => {
     <Fragment>
       {!success && (
         <React.Fragment>
-          <h1 className="text-xl mb-4">Forgot Password</h1>
-          <div className="prose dark:prose-invert mb-8">
-            <p>
-              {`Please enter your email below. You will receive an email message with instructions on
-              how to reset your password. To manage your all users, `}
-              <Link href="/admin/collections/users">login to the admin dashboard</Link>.
-            </p>
-          </div>
+          <p className="font-sans text-xs tracking-[0.18em] text-bronze uppercase">Account</p>
+          <h1 className="mt-2 mb-4 font-display text-[40px] leading-12 text-ink">Forgot password</h1>
+          <p className="mb-10 max-w-md font-sans text-base leading-7 text-muted-foreground">
+            Enter your email and we will send instructions to reset your password.
+          </p>
           <form className="max-w-lg" onSubmit={handleSubmit(onSubmit)}>
             <Message className="mb-8" error={error} />
 
@@ -75,17 +69,23 @@ export const ForgotPasswordForm: React.FC = () => {
             </FormItem>
 
             <Button type="submit" variant="default">
-              Forgot Password
+              Send reset link
             </Button>
           </form>
+          <p className="mt-8 font-sans text-sm text-muted-foreground">
+            Remembered your password?{' '}
+            <Link className="text-ink underline-offset-4 hover:underline" href="/login">
+              Log in
+            </Link>
+          </p>
         </React.Fragment>
       )}
       {success && (
         <React.Fragment>
-          <h1 className="text-xl mb-4">Request submitted</h1>
-          <div className="prose dark:prose-invert">
-            <p>Check your email for a link that will allow you to securely reset your password.</p>
-          </div>
+          <h1 className="mb-4 font-display text-[40px] leading-12 text-ink">Check your email</h1>
+          <p className="font-sans text-base leading-7 text-muted-foreground">
+            If an account exists for that address, you will receive a link to reset your password.
+          </p>
         </React.Fragment>
       )}
     </Fragment>

@@ -1,76 +1,68 @@
-'use client'
-import { useHeaderTheme } from '@/providers/HeaderTheme'
-import React, { useEffect } from 'react'
-import { motion, useReducedMotion, useScroll, useTransform } from 'framer-motion'
-import type { Page } from '@/payload-types'
-import { CMSLink } from '@/components/Link'
-import { Media } from '@/components/Media'
-import RichText from '@/components/RichText'
-import { FadeIn } from '@/components/animations/FadeIn'
+"use client";
+import { useHeaderTheme } from "@/providers/HeaderTheme";
+import React, { useEffect } from "react";
+import { motion, useReducedMotion } from "framer-motion";
+import type { Page } from "@/payload-types";
+import { CMSLink } from "@/components/Link";
+import { Media } from "@/components/Media";
+import RichText from "@/components/RichText";
 
-export const HighImpactHero: React.FC<Page['hero']> = ({ links, media, richText }) => {
-  const { setHeaderTheme } = useHeaderTheme()
-  const { scrollY } = useScroll()
-  const reduceMotion = useReducedMotion()
-
-  // Parallax effect for the content
-  const y = useTransform(scrollY, [0, 500], [0, 150])
-  const opacity = useTransform(scrollY, [0, 300], [1, 0])
+export const HighImpactHero: React.FC<Page["hero"]> = ({
+  links,
+  media,
+  richText,
+}) => {
+  const { setHeaderTheme } = useHeaderTheme();
+  const reduceMotion = useReducedMotion();
 
   useEffect(() => {
-    setHeaderTheme('dark')
-  })
+    setHeaderTheme("dark");
+  });
 
   return (
     <div
-      className="relative isolate -mt-22 flex h-screen items-center justify-center overflow-hidden text-white"
+      className="hero-high-impact relative isolate -mt-22 flex min-h-[88vh] items-end overflow-hidden text-paper md:min-h-screen"
       data-theme="dark"
     >
-      <FadeIn
-        vars={{
-          initial: { opacity: 0, scale: reduceMotion ? 1 : 1.25 },
-          animate: { opacity: 1, scale: 1 },
-        }}
-        className="absolute inset-0 z-0"
-      >
-        <div className="absolute inset-0">
-          {media && typeof media === 'object' && (
-            <Media
-              resource={media}
-              fill
-              priority
-              videoClassName={`object-cover absolute inset-0 w-full h-full transition-opacity duration-1000`}
-              imgClassName="-z-10 object-cover"
+      <div className="absolute inset-0 z-0">
+        {media && typeof media === "object" && (
+          <Media
+            resource={media}
+            fill
+            priority
+            videoClassName="absolute inset-0 h-full w-full object-cover"
+            imgClassName="object-cover"
+          />
+        )}
+        <div className="absolute inset-0 bg-linear-to-t from-night/70 via-night/45 to-night/40" />
+      </div>
+
+      <div className="relative z-10 container flex w-full flex-col items-start gap-8 pb-16 pt-32 md:pb-24">
+        <motion.div
+          className="max-w-xl"
+          initial={false}
+          animate={reduceMotion ? undefined : { opacity: 1, y: 0 }}
+          transition={{ duration: reduceMotion ? 0 : 0.7, ease: "easeOut" }}
+        >
+          {richText && (
+            <RichText
+              className="text-paper [&_h1]:mb-5 [&_h1]:font-display [&_h1]:text-[40px] [&_h1]:leading-[1.1] md:[&_h1]:text-[64px] [&_p]:max-w-md [&_p]:font-sans [&_p]:text-base [&_p]:leading-7 [&_p]:text-paper/90"
+              data={richText}
+              enableGutter={false}
+              enableProse={false}
             />
           )}
-        </div>
-
-        {/* Gradient Overlay */}
-        <div className="absolute inset-0 bg-black/65" />
-      </FadeIn>
-
-      {/* Content */}
-      <motion.div
-        className="relative z-10 flex flex-col justify-center h-full container text-white px-4 text-center"
-        style={{ y, opacity }}
-      >
-        {/* Main Heading */}
-        <motion.div
-          className="max-w-146"
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.8, delay: 0.2 }}
-        >
-          {richText && <RichText className="mb-6 text-left" data={richText} enableGutter={false} />}
         </motion.div>
 
-        {/* CTA Links */}
         {Array.isArray(links) && links.length > 0 && (
           <motion.ul
-            className="flex md:justify-center self-baseline gap-4"
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.8, delay: 0.4 }}
+            className="flex flex-wrap gap-4"
+            initial={false}
+            animate={reduceMotion ? undefined : { opacity: 1, y: 0 }}
+            transition={{
+              duration: reduceMotion ? 0 : 0.7,
+              delay: reduceMotion ? 0 : 0.15,
+            }}
           >
             {links.map(({ link }, i) => (
               <li key={i}>
@@ -79,7 +71,7 @@ export const HighImpactHero: React.FC<Page['hero']> = ({ links, media, richText 
             ))}
           </motion.ul>
         )}
-      </motion.div>
+      </div>
     </div>
-  )
-}
+  );
+};

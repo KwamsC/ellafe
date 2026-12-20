@@ -475,6 +475,7 @@ export interface Page {
         | CallToActionBlock
         | ContentBlock
         | EditorialFeatureBlock
+        | FeaturedProductBlock
         | MediaBlock
         | ArchiveBlock
         | CarouselBlock
@@ -574,6 +575,21 @@ export interface EditorialFeatureBlock {
   id?: string | null;
   blockName?: string | null;
   blockType: 'editorialFeature';
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "FeaturedProductBlock".
+ */
+export interface FeaturedProductBlock {
+  /**
+   * Optional short label above the product name.
+   */
+  eyebrow?: string | null;
+  product: number | Product;
+  imagePosition?: ('left' | 'right') | null;
+  id?: string | null;
+  blockName?: string | null;
+  blockType: 'featuredProduct';
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -690,6 +706,9 @@ export interface ThreeItemGridBlock {
     [k: string]: unknown;
   } | null;
   layout?: ('featuredLeft' | 'featuredRight' | 'equal') | null;
+  /**
+   * Show one to three products. A single product uses a featured layout.
+   */
   products?: (number | Product)[] | null;
   id?: string | null;
   blockName?: string | null;
@@ -1393,6 +1412,7 @@ export interface PagesSelect<T extends boolean = true> {
         cta?: T | CallToActionBlockSelect<T>;
         content?: T | ContentBlockSelect<T>;
         editorialFeature?: T | EditorialFeatureBlockSelect<T>;
+        featuredProduct?: T | FeaturedProductBlockSelect<T>;
         mediaBlock?: T | MediaBlockSelect<T>;
         archive?: T | ArchiveBlockSelect<T>;
         carousel?: T | CarouselBlockSelect<T>;
@@ -1484,6 +1504,17 @@ export interface EditorialFeatureBlockSelect<T extends boolean = true> {
         label?: T;
       };
   media?: T;
+  imagePosition?: T;
+  id?: T;
+  blockName?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "FeaturedProductBlock_select".
+ */
+export interface FeaturedProductBlockSelect<T extends boolean = true> {
+  eyebrow?: T;
+  product?: T;
   imagePosition?: T;
   id?: T;
   blockName?: T;
@@ -2077,6 +2108,13 @@ export interface Header {
  */
 export interface Footer {
   id: number;
+  /**
+   * Short line shown under the logo. Leave empty to hide.
+   */
+  brandStatement?: string | null;
+  /**
+   * Primary footer links such as Shop, Our Story, and Contact.
+   */
   navItems?:
     | {
         link: {
@@ -2089,6 +2127,34 @@ export interface Footer {
           url?: string | null;
           label: string;
         };
+        id?: string | null;
+      }[]
+    | null;
+  /**
+   * Shipping, returns, privacy, and terms. Only add links for pages that exist.
+   */
+  legalItems?:
+    | {
+        link: {
+          type?: ('reference' | 'custom') | null;
+          newTab?: boolean | null;
+          reference?: {
+            relationTo: 'pages';
+            value: number | Page;
+          } | null;
+          url?: string | null;
+          label: string;
+        };
+        id?: string | null;
+      }[]
+    | null;
+  /**
+   * Optional social profiles. Leave empty to hide.
+   */
+  socialItems?:
+    | {
+        platform: 'instagram' | 'facebook' | 'pinterest' | 'linkedin' | 'tiktok';
+        url: string;
         id?: string | null;
       }[]
     | null;
@@ -2123,6 +2189,7 @@ export interface HeaderSelect<T extends boolean = true> {
  * via the `definition` "footer_select".
  */
 export interface FooterSelect<T extends boolean = true> {
+  brandStatement?: T;
   navItems?:
     | T
     | {
@@ -2135,6 +2202,27 @@ export interface FooterSelect<T extends boolean = true> {
               url?: T;
               label?: T;
             };
+        id?: T;
+      };
+  legalItems?:
+    | T
+    | {
+        link?:
+          | T
+          | {
+              type?: T;
+              newTab?: T;
+              reference?: T;
+              url?: T;
+              label?: T;
+            };
+        id?: T;
+      };
+  socialItems?:
+    | T
+    | {
+        platform?: T;
+        url?: T;
         id?: T;
       };
   updatedAt?: T;

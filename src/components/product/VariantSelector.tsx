@@ -1,10 +1,9 @@
 'use client'
 
-import { Button } from '@/components/ui/button'
 import type { Product } from '@/payload-types'
 
 import { createUrl } from '@/utilities/createUrl'
-import clsx from 'clsx'
+import { cn } from '@/utilities/ui'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import React from 'react'
 
@@ -32,89 +31,79 @@ export function VariantSelector({ product }: { product: Product }) {
     }
 
     return (
-      <dl className="" key={type.id}>
-        <dt className="mb-4 text-sm">{type.label}</dt>
-        <dd className="flex flex-wrap gap-3">
-          <React.Fragment>
-            {options?.map((option) => {
-              if (!option || typeof option !== 'object') {
-                return <></>
-              }
+      <dl key={type.id}>
+        <dt className="mb-3 font-sans text-xs tracking-[0.16em] text-bronze uppercase">{type.label}</dt>
+        <dd className="flex flex-wrap gap-2">
+          {options?.map((option) => {
+            if (!option || typeof option !== 'object') {
+              return <></>
+            }
 
-              const optionID = option.id
-              const optionKeyLowerCase = type.name
+            const optionID = option.id
+            const optionKeyLowerCase = type.name
+            const optionSearchParams = new URLSearchParams(searchParams.toString())
 
-              // Base option params on current params so we can preserve any other param state in the url.
-              const optionSearchParams = new URLSearchParams(searchParams.toString())
+            optionSearchParams.delete('variant')
+            optionSearchParams.delete('image')
+            optionSearchParams.set(optionKeyLowerCase, String(optionID))
 
-              // Remove image and variant ID from this search params so we can loop over it safely.
-              optionSearchParams.delete('variant')
-              optionSearchParams.delete('image')
+            const currentOptions = Array.from(optionSearchParams.values())
 
-              // Update the option params using the current option to reflect how the url *would* change,
-              // if the option was clicked.
-              optionSearchParams.set(optionKeyLowerCase, String(optionID))
+            let isAvailableForSale = true
 
-              const currentOptions = Array.from(optionSearchParams.values())
+            if (variants) {
+              const matchingVariant = variants
+                .filter((variant) => typeof variant === 'object')
+                .find((variant) => {
+                  if (!variant.options || !Array.isArray(variant.options)) return false
 
-              let isAvailableForSale = true
+                  return variant.options.every((variantOption) => {
+                    if (typeof variantOption !== 'object')
+                      return currentOptions.includes(String(variantOption))
 
-              // Find a matching variant
-              if (variants) {
-                const matchingVariant = variants
-                  .filter((variant) => typeof variant === 'object')
-                  .find((variant) => {
-                    if (!variant.options || !Array.isArray(variant.options)) return false
-
-                    // Check if all variant options match the current options in the URL
-                    return variant.options.every((variantOption) => {
-                      if (typeof variantOption !== 'object')
-                        return currentOptions.includes(String(variantOption))
-
-                      return currentOptions.includes(String(variantOption.id))
-                    })
+                    return currentOptions.includes(String(variantOption.id))
                   })
+                })
 
-                if (matchingVariant) {
-                  // If we found a matching variant, set the variant ID in the search params.
-                  optionSearchParams.set('variant', String(matchingVariant.id))
+              if (matchingVariant) {
+                optionSearchParams.set('variant', String(matchingVariant.id))
 
-                  if (matchingVariant.inventory && matchingVariant.inventory > 0) {
-                    isAvailableForSale = true
-                  } else {
-                    isAvailableForSale = false
-                  }
+                if (matchingVariant.inventory && matchingVariant.inventory > 0) {
+                  isAvailableForSale = true
+                } else {
+                  isAvailableForSale = false
                 }
               }
+            }
 
-              const optionUrl = createUrl(pathname, optionSearchParams)
+            const optionUrl = createUrl(pathname, optionSearchParams)
+            const isActive = searchParams.get(optionKeyLowerCase) === String(optionID)
 
-              // The option is active if it's in the url params.
-              const isActive =
-                Boolean(isAvailableForSale) &&
-                searchParams.get(optionKeyLowerCase) === String(optionID)
-
-              return (
-                <Button
-                  variant={'ghost'}
-                  aria-disabled={!isAvailableForSale}
-                  className={clsx('px-2', {
-                    'bg-primary/5 text-primary': isActive,
-                  })}
-                  disabled={!isAvailableForSale}
-                  key={option.id}
-                  onClick={() => {
-                    router.replace(`${optionUrl}`, {
-                      scroll: false,
-                    })
-                  }}
-                  title={`${option.label} ${!isAvailableForSale ? ' (Out of Stock)' : ''}`}
-                >
-                  {option.label}
-                </Button>
-              )
-            })}
-          </React.Fragment>
+            return (
+              <button
+                aria-disabled={!isAvailableForSale}
+                aria-pressed={isActive}
+                className={cn(
+                  'min-h-11 border px-4 font-sans text-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-bronze',
+                  isActive
+                    ? 'border-espresso bg-espresso text-paper'
+                    : 'border-subtle bg-transparent text-ink hover:border-espresso',
+                  !isAvailableForSale && 'cursor-not-allowed opacity-40',
+                )}
+                disabled={!isAvailableForSale}
+                key={option.id}
+                onClick={() => {
+                  router.replace(`${optionUrl}`, {
+                    scroll: false,
+                  })
+                }}
+                title={`${option.label}${!isAvailableForSale ? ' (Out of stock)' : ''}`}
+                type="button"
+              >
+                {option.label}
+              </button>
+            )
+          })}
         </dd>
       </dl>
     )

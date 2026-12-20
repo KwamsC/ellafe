@@ -34,15 +34,15 @@ export const Search: React.FC<Props> = ({ className }) => {
     <form className={cn('relative w-full', className)} onSubmit={onSubmit}>
       <input
         autoComplete="off"
-        className="w-full rounded-lg border bg-white px-4 py-2 text-sm text-black placeholder:text-neutral-500 dark:border-neutral-800 dark:bg-black dark:text-white dark:placeholder:text-neutral-400"
+        className="h-12 w-full border-0 border-b border-subtle bg-transparent px-0 pr-10 font-sans text-sm text-ink placeholder:text-muted-foreground focus-visible:border-espresso focus-visible:outline-none"
         defaultValue={searchParams?.get('q') || ''}
         key={searchParams?.get('q')}
         name="search"
-        placeholder="Search for products..."
-        type="text"
+        placeholder="Search the collection"
+        type="search"
       />
-      <div className="absolute right-0 top-0 mr-3 flex h-full items-center">
-        <SearchIcon className="h-4" />
+      <div className="absolute top-0 right-0 flex h-full items-center text-espresso">
+        <SearchIcon aria-hidden className="size-4" strokeWidth={1.5} />
       </div>
     </form>
   )

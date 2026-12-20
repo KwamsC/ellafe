@@ -16,8 +16,8 @@ type LowImpactHeroType =
 
 export const LowImpactHero: React.FC<LowImpactHeroType> = ({ children, richText }) => {
   return (
-    <div className="container mt-16">
-      <div className="max-w-[48rem]">
+    <div className="container pt-8 pb-10">
+      <div className="max-w-3xl [&_h1]:font-display [&_h1]:text-[40px] [&_h1]:leading-12 md:[&_h1]:text-[52px]">
         {children || (richText && <RichText data={richText} enableGutter={false} />)}
       </div>
     </div>

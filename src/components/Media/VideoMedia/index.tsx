@@ -11,15 +11,8 @@ export const VideoMedia: React.FC<MediaProps> = (props) => {
   const { onClick, resource, videoClassName } = props
   const [isLoaded, setIsLoaded] = useState(false)
   const videoRef = useRef<HTMLVideoElement>(null)
-  const [videoUrl, setVideoUrl] = useState<string>('')
-
-  // Set video URL after mount to ensure client-side URL is available
-  useEffect(() => {
-    if (resource && typeof resource === 'object') {
-      const { filename } = resource
-      setVideoUrl(getMediaURL(filename))
-    }
-  }, [resource])
+  const videoUrl =
+    resource && typeof resource === 'object' ? getMediaURL(resource.filename) : ''
 
   // Handle video loading and playing
   useEffect(() => {

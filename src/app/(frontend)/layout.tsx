@@ -7,13 +7,18 @@ import { AdminBar } from '@/components/AdminBar'
 import { draftMode } from 'next/headers'
 import { Footer } from '@/globals/Footer/Component'
 import { Header } from '@/globals/Header/Component'
+import { getServerSideURL } from '@/utilities/getURL'
 
 import './styles.css'
 import { Providers } from '@/providers'
 
 export const metadata: Metadata = {
-  description: 'A luxury hook and storage company for businesses and individuals.',
-  title: "Ella'Fe | Elevating every detail",
+  description: "ELLA'FÉ handbag hooks. Elevating every detail.",
+  metadataBase: new URL(getServerSideURL()),
+  title: {
+    default: "ELLA'FÉ | Elevating every detail",
+    template: "%s | ELLA'FÉ",
+  },
 }
 
 const italiana = Italiana({
@@ -41,6 +46,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   return (
     <html
       className={cn(italiana.variable, inter.variable, instrumentSans.variable)}
+      data-theme="light"
       lang="en"
       suppressHydrationWarning
     >

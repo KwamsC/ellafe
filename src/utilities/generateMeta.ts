@@ -8,25 +8,26 @@ import { getServerSideURL } from './getURL'
 const getImageURL = (image?: Media | Config['db']['defaultIDType'] | null) => {
   const serverUrl = getServerSideURL()
 
-  let url = serverUrl + '/website-template-OG.webp'
-
-  if (image && typeof image === 'object' && 'url' in image) {
-    const ogUrl = image.url
-
-    url = ogUrl ? serverUrl + ogUrl : serverUrl + image.url
+  if (image && typeof image === 'object' && 'url' in image && image.url) {
+    return image.url.startsWith('http') ? image.url : `${serverUrl}${image.url}`
   }
 
-  return url
+  return `${serverUrl}/media/02-1200x630.jpg`
 }
 
 export const generateMeta = async (args: { doc: Partial<Page> | null }): Promise<Metadata> => {
   const { doc } = args
 
   const ogImage = getImageURL(doc?.meta?.image)
-
-  const title = doc?.meta?.title ? doc?.meta?.title : 'Payload Website Template'
+  const slug = Array.isArray(doc?.slug) ? doc?.slug.join('/') : doc?.slug
+  const path = !slug || slug === 'home' ? '/' : `/${slug}`
+  const canonical = `${getServerSideURL()}${path}`
+  const title = doc?.meta?.title || doc?.title || "ELLA'FÉ"
 
   return {
+    alternates: {
+      canonical,
+    },
     description: doc?.meta?.description,
     openGraph: mergeOpenGraph({
       description: doc?.meta?.description || '',
@@ -38,7 +39,7 @@ export const generateMeta = async (args: { doc: Partial<Page> | null }): Promise
           ]
         : undefined,
       title,
-      url: Array.isArray(doc?.slug) ? doc?.slug.join('/') : '/',
+      url: canonical,
     }),
     title,
   }

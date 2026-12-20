@@ -3,14 +3,14 @@ import { getServerSideURL } from './getURL'
 
 const defaultOpenGraph: Metadata['openGraph'] = {
   type: 'website',
-  description: 'A luxury hook and storage company for businesses and individuals.',
+  description: "ELLA'FÉ handbag hooks. Elevating every detail.",
   images: [
     {
-      url: `${getServerSideURL()}/website-template-OG.webp`,
+      url: `${getServerSideURL()}/media/02-1200x630.jpg`,
     },
   ],
-  siteName: "Ella'Fe | Elevating every detail",
-  title: "Ella'Fe | Elevating every detail",
+  siteName: "ELLA'FÉ",
+  title: "ELLA'FÉ | Elevating every detail",
 }
 
 export const mergeOpenGraph = (og?: Metadata['openGraph']): Metadata['openGraph'] => {

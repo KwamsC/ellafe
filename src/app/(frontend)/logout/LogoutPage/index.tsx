@@ -1,10 +1,11 @@
 'use client'
 
+import { Button } from '@/components/ui/button'
 import { useAuth } from '@/providers/Auth'
 import Link from 'next/link'
-import React, { Fragment, useEffect, useState } from 'react'
+import React, { useEffect, useState } from 'react'
 
-export const LogoutPage: React.FC = (props) => {
+export const LogoutPage: React.FC = () => {
   const { logout } = useAuth()
   const [success, setSuccess] = useState('')
   const [error, setError] = useState('')
@@ -13,9 +14,9 @@ export const LogoutPage: React.FC = (props) => {
     const performLogout = async () => {
       try {
         await logout()
-        setSuccess('Logged out successfully.')
+        setSuccess('You have been signed out.')
       } catch (_) {
-        setError('You are already logged out.')
+        setError('You are already signed out.')
       }
     }
 
@@ -23,22 +24,23 @@ export const LogoutPage: React.FC = (props) => {
   }, [logout])
 
   return (
-    <Fragment>
+    <div>
       {(error || success) && (
-        <div className="prose dark:prose-invert">
-          <h1>{error || success}</h1>
-          <p>
-            What would you like to do next?
-            <Fragment>
-              {' '}
-              <Link href="/search">Click here</Link>
-              {` to shop.`}
-            </Fragment>
-            {` To log back in, `}
-            <Link href="/login">click here</Link>.
+        <>
+          <h1 className="mb-4 font-display text-[40px] leading-12 text-ink">{error || success}</h1>
+          <p className="mb-10 font-sans text-base leading-7 text-muted-foreground">
+            Continue browsing the collection, or sign in again when you are ready.
           </p>
-        </div>
+          <div className="flex flex-wrap gap-4">
+            <Button asChild>
+              <Link href="/shop">View the collection</Link>
+            </Button>
+            <Button asChild variant="outline">
+              <Link href="/login">Log in</Link>
+            </Button>
+          </div>
+        </>
       )}
-    </Fragment>
+    </div>
   )
 }

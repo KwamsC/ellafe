@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 
 import { mergeOpenGraph } from '@/utilities/mergeOpenGraph'
+import { getServerSideURL } from '@/utilities/getURL'
 import React from 'react'
 import { FindOrderForm } from '@/components/forms/FindOrderForm'
 import { getPayload } from 'payload'
@@ -13,17 +14,22 @@ export default async function FindOrderPage() {
   const { user } = await payload.auth({ headers })
 
   return (
-    <div className="container py-16">
-      <FindOrderForm initialEmail={user?.email} />
+    <div className="bg-paper pt-32 pb-24">
+      <div className="container max-w-xl">
+        <FindOrderForm initialEmail={user?.email} />
+      </div>
     </div>
   )
 }
 
 export const metadata: Metadata = {
+  alternates: {
+    canonical: `${getServerSideURL()}/find-order`,
+  },
   description: 'Find your order using your email and order ID.',
   openGraph: mergeOpenGraph({
     title: 'Find order',
-    url: '/find-order',
+    url: `${getServerSideURL()}/find-order`,
   }),
   title: 'Find order',
 }

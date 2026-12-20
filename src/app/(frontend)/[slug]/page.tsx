@@ -4,6 +4,7 @@ import { PayloadRedirects } from "@/components/PayloadRedirects";
 import configPromise from "@payload-config";
 import { getPayload, type RequiredDataFromCollectionSlug } from "payload";
 import { draftMode } from "next/headers";
+import { redirect } from "next/navigation";
 import React, { cache } from "react";
 
 import { RenderBlocks } from "@/blocks/RenderBlocks";
@@ -44,9 +45,12 @@ type Args = {
 
 export default async function Page({ params: paramsPromise }: Args) {
   const { isEnabled: draft } = await draftMode();
-  const { slug = "home" } = await paramsPromise;
+  const { slug } = await paramsPromise;
+  if (slug === "home") {
+    redirect("/");
+  }
   // Decode to support slugs with special characters
-  const decodedSlug = decodeURIComponent(slug);
+  const decodedSlug = decodeURIComponent(slug || "home");
   const url = "/" + decodedSlug;
   const page: RequiredDataFromCollectionSlug<"pages"> | null =
     await queryPageBySlug({
@@ -60,7 +64,7 @@ export default async function Page({ params: paramsPromise }: Args) {
   const { hero, layout } = page;
 
   return (
-    <article className="pt-22 pb-24 bg-paper">
+    <article className="bg-paper pb-24 pt-22">
       <PageClient />
       {/* Allows redirects for valid pages too */}
       <PayloadRedirects disableNotFound url={url} />
@@ -82,6 +86,12 @@ export async function generateMetadata({
   const page = await queryPageBySlug({
     slug: decodedSlug,
   });
+
+  if (!page) {
+    return {
+      title: "Page not found",
+    };
+  }
 
   return generateMeta({ doc: page });
 }

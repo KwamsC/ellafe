@@ -7,31 +7,79 @@ import type { Footer } from '@/payload-types'
 import { CMSLink } from '@/components/Link'
 import { Logo } from '@/components/Logo/Logo'
 
+const socialLabel: Record<string, string> = {
+  facebook: 'Facebook',
+  instagram: 'Instagram',
+  linkedin: 'LinkedIn',
+  pinterest: 'Pinterest',
+  tiktok: 'TikTok',
+}
+
 export async function Footer() {
   const footerData: Footer = await getCachedGlobal('footer', 1)()
 
   const navItems = footerData?.navItems || []
+  const legalItems = footerData?.legalItems || []
+  const socialItems = footerData?.socialItems || []
 
   return (
-    <footer className="mt-auto border-t border-inverse bg-night text-paper" data-theme="dark">
-      <div className="container flex flex-col gap-8 py-8 md:flex-row md:justify-between">
-        <Link className="flex items-center" href="/">
-          <Logo />
-        </Link>
-
-        <div className="flex flex-col-reverse items-start gap-4 md:flex-row md:items-center">
-          <nav className="flex flex-col gap-4 md:flex-row">
-            {navItems.map(({ link }, i) => {
-              return (
-                <CMSLink
-                  className="font-sans text-sm leading-5.5 text-inverse-muted transition-colors hover:text-paper"
-                  key={i}
-                  {...link}
-                />
-              )
-            })}
-          </nav>
+    <footer className="mt-auto bg-night text-paper" data-theme="dark">
+      <div className="container grid gap-12 py-16 md:grid-cols-12 md:gap-8 md:py-20">
+        <div className="flex flex-col gap-5 md:col-span-5">
+          <Link aria-label="ELLA'FÉ home" className="inline-flex" href="/">
+            <Logo variant="light" />
+          </Link>
+          {footerData?.brandStatement ? (
+            <p className="max-w-sm font-sans text-sm leading-6 text-inverse-muted">
+              {footerData.brandStatement}
+            </p>
+          ) : null}
         </div>
+
+        {navItems.length ? (
+          <nav aria-label="Footer" className="flex flex-col gap-3 md:col-span-3">
+            <p className="font-sans text-xs tracking-[0.16em] text-bronze uppercase">Explore</p>
+            {navItems.map(({ link }, i) => (
+              <CMSLink
+                className="font-sans text-sm leading-6 text-inverse-muted transition-colors hover:text-paper"
+                key={i}
+                {...link}
+              />
+            ))}
+          </nav>
+        ) : null}
+
+        {legalItems.length || socialItems.length ? (
+          <div className="flex flex-col gap-8 md:col-span-4">
+            {legalItems.length ? (
+              <nav aria-label="Service" className="flex flex-col gap-3">
+                <p className="font-sans text-xs tracking-[0.16em] text-bronze uppercase">Service</p>
+                {legalItems.map(({ link }, i) => (
+                  <CMSLink
+                    className="font-sans text-sm leading-6 text-inverse-muted transition-colors hover:text-paper"
+                    key={i}
+                    {...link}
+                  />
+                ))}
+              </nav>
+            ) : null}
+            {socialItems.length ? (
+              <nav aria-label="Social" className="flex flex-wrap gap-4">
+                {socialItems.map((item, i) => (
+                  <a
+                    className="font-sans text-sm leading-6 text-inverse-muted transition-colors hover:text-paper"
+                    href={item.url}
+                    key={item.id ?? i}
+                    rel="noopener noreferrer"
+                    target="_blank"
+                  >
+                    {socialLabel[item.platform] || item.platform}
+                  </a>
+                ))}
+              </nav>
+            ) : null}
+          </div>
+        ) : null}
       </div>
     </footer>
   )

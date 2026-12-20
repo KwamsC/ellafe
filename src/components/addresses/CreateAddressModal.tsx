@@ -57,14 +57,21 @@ export const CreateAddressModal: React.FC<Props> = ({
       <DialogContent>
         <DialogHeader>
           <DialogTitle>{modalTitle}</DialogTitle>
-          <DialogDescription>This address will be connected to your account.</DialogDescription>
+          <DialogDescription>
+            {skipSubmission
+              ? 'Enter the address for this order.'
+              : 'This address will be saved to your account.'}
+          </DialogDescription>
         </DialogHeader>
 
         <AddressForm
           addressID={addressID}
-          initialData={initialData}
           callback={handleCallback}
+          defaultCountry="NL"
+          idPrefix="address-modal"
+          initialData={initialData}
           skipSubmission={skipSubmission}
+          submitLabel={addressID ? 'Save changes' : 'Save address'}
         />
       </DialogContent>
     </Dialog>

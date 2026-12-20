@@ -1,6 +1,5 @@
 'use client'
 
-import { Media } from '@/components/Media'
 import { Message } from '@/components/Message'
 import { Price } from '@/components/Price'
 import { Button } from '@/components/ui/button'
@@ -12,16 +11,18 @@ import { Elements } from '@stripe/react-stripe-js'
 import { loadStripe } from '@stripe/stripe-js'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import React, { Suspense, useCallback, useEffect, useState } from 'react'
+import React, { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
 import { cssVariables } from '@/cssVariables'
 import { CheckoutForm } from '@/components/forms/CheckoutForm'
 import { useAddresses, useCart, usePayments } from '@payloadcms/plugin-ecommerce/client/react'
 import { CheckoutAddresses } from '@/components/checkout/CheckoutAddresses'
-import { CreateAddressModal } from '@/components/addresses/CreateAddressModal'
+import { CheckoutOrderSummary } from '@/components/checkout/CheckoutOrderSummary'
+import { CheckoutProgress, type CheckoutStep } from '@/components/checkout/CheckoutProgress'
 import { Address, Cart } from '@/payload-types'
 import { Checkbox } from '@/components/ui/checkbox'
 import { AddressItem } from '@/components/addresses/AddressItem'
+import { AddressForm } from '@/components/forms/AddressForm'
 import { FormItem } from '@/components/forms/FormItem'
 import { toast } from 'sonner'
 import { LoadingSpinner } from '@/components/LoadingSpinner'
@@ -29,90 +30,121 @@ import { LoadingSpinner } from '@/components/LoadingSpinner'
 const apiKey = `${process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY}`
 const stripe = loadStripe(apiKey)
 
+const isValidEmail = (value: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.trim())
+
 export const CheckoutPage: React.FC = () => {
   const { user } = useAuth()
   const router = useRouter()
   const { cart } = useCart<Cart>()
   const [error, setError] = useState<null | string>(null)
   const { theme } = useTheme()
-  /**
-   * State to manage the email input for guest checkout.
-   */
   const [email, setEmail] = useState('')
-  const [emailEditable, setEmailEditable] = useState(true)
   const [paymentData, setPaymentData] = useState<null | Record<string, unknown>>(null)
+  const [isInitiatingPayment, setIsInitiatingPayment] = useState(false)
   const { initiatePayment } = usePayments()
   const { addresses } = useAddresses()
   const [shippingAddress, setShippingAddress] = useState<Partial<Address>>()
   const [billingAddress, setBillingAddress] = useState<Partial<Address>>()
   const [billingAddressSameAsShipping, setBillingAddressSameAsShipping] = useState(true)
   const [isProcessingPayment, setProcessingPayment] = useState(false)
+  const paymentHeadingRef = useRef<HTMLHeadingElement>(null)
 
   const cartIsEmpty = !cart || !cart.items || !cart.items.length
-
-  const canGoToPayment = Boolean(
-    (email || user) && billingAddress && (billingAddressSameAsShipping || shippingAddress),
+  const contactEmail = user?.email || email
+  const contactReady = Boolean(user || isValidEmail(email))
+  const deliveryReady = Boolean(
+    shippingAddress && (billingAddressSameAsShipping || billingAddress),
   )
+  const canGoToPayment = contactReady && deliveryReady
+  const paymentReady = Boolean(paymentData?.['clientSecret'])
 
-  // On initial load wait for addresses to be loaded and check to see if we can prefill a default one
+  const currentStep: CheckoutStep = paymentReady ? 'payment' : contactReady ? 'delivery' : 'contact'
+
+  const locked = Boolean(paymentData) || isInitiatingPayment
+
   useEffect(() => {
-    if (!shippingAddress) {
-      if (addresses && addresses.length > 0) {
-        const defaultAddress = addresses[0]
-        if (defaultAddress) {
-          setBillingAddress(defaultAddress)
-        }
+    if (!shippingAddress && addresses && addresses.length > 0) {
+      const defaultAddress = addresses[0]
+      if (defaultAddress) {
+        setShippingAddress(defaultAddress)
       }
     }
-  }, [addresses])
+  }, [addresses, shippingAddress])
 
   useEffect(() => {
-    return () => {
-      setShippingAddress(undefined)
-      setBillingAddress(undefined)
-      setBillingAddressSameAsShipping(true)
-      setEmail('')
-      setEmailEditable(true)
+    if (paymentReady) {
+      paymentHeadingRef.current?.focus()
     }
-  }, [])
+  }, [paymentReady])
 
   const initiatePaymentIntent = useCallback(
     async (paymentID: string) => {
+      setError(null)
+      setIsInitiatingPayment(true)
+
       try {
-        const paymentData = (await initiatePayment(paymentID, {
+        const nextPaymentData = (await initiatePayment(paymentID, {
           additionalData: {
-            ...(email ? { customerEmail: email } : {}),
-            billingAddress,
-            shippingAddress: billingAddressSameAsShipping ? billingAddress : shippingAddress,
+            ...(contactEmail ? { customerEmail: contactEmail } : {}),
+            billingAddress: billingAddressSameAsShipping ? shippingAddress : billingAddress,
+            shippingAddress,
           },
         })) as Record<string, unknown>
 
-        if (paymentData) {
-          setPaymentData(paymentData)
+        if (nextPaymentData) {
+          setPaymentData(nextPaymentData)
         }
-      } catch (error) {
-        const errorData = error instanceof Error ? JSON.parse(error.message) : {}
+      } catch (caughtError) {
         let errorMessage = 'An error occurred while initiating payment.'
 
-        if (errorData?.cause?.code === 'OutOfStock') {
-          errorMessage = 'One or more items in your cart are out of stock.'
+        try {
+          const errorData = caughtError instanceof Error ? JSON.parse(caughtError.message) : {}
+          if (errorData?.cause?.code === 'OutOfStock') {
+            errorMessage = 'One or more items in your cart are out of stock.'
+          }
+        } catch {
+          // Keep the default message when the error is not JSON.
         }
 
         setError(errorMessage)
         toast.error(errorMessage)
+      } finally {
+        setIsInitiatingPayment(false)
       }
     },
-    [billingAddress, billingAddressSameAsShipping, shippingAddress],
+    [billingAddress, billingAddressSameAsShipping, contactEmail, initiatePayment, shippingAddress],
+  )
+
+  const paymentAppearance = useMemo(
+    () => ({
+      theme: 'stripe' as const,
+      variables: {
+        borderRadius: '8px',
+        colorPrimary: '#94734d',
+        gridColumnSpacing: '20px',
+        gridRowSpacing: '20px',
+        colorBackground: theme === 'dark' ? '#211a14' : cssVariables.colors.base0,
+        colorDanger: cssVariables.colors.error500,
+        colorDangerText: cssVariables.colors.error500,
+        colorIcon: theme === 'dark' ? cssVariables.colors.base0 : '#241e18',
+        colorText: theme === 'dark' ? '#f8f6f2' : '#241e18',
+        colorTextPlaceholder: '#70665c',
+        fontFamily: 'Inter, sans-serif',
+        fontSizeBase: '16px',
+        fontWeightBold: '600',
+        fontWeightNormal: '500',
+        spacingUnit: '4px',
+      },
+    }),
+    [theme],
   )
 
   if (!stripe) return null
 
   if (cartIsEmpty && isProcessingPayment) {
     return (
-      <div className="py-12 w-full items-center justify-center">
-        <div className="prose dark:prose-invert text-center max-w-none self-center mb-8">
-          <p>Processing your payment...</p>
-        </div>
+      <div className="flex w-full flex-col items-center justify-center py-12" role="status">
+        <p className="mb-8 font-sans text-base text-muted-foreground">Processing your payment…</p>
         <LoadingSpinner />
       </div>
     )
@@ -120,132 +152,100 @@ export const CheckoutPage: React.FC = () => {
 
   if (cartIsEmpty) {
     return (
-      <div className="prose dark:prose-invert py-12 w-full items-center">
-        <p>Your cart is empty.</p>
-        <Link href="/search">Continue shopping?</Link>
+      <div className="max-w-xl py-8">
+        <p className="mb-6 font-display text-[28px] leading-9 text-ink">Your bag is empty.</p>
+        <Button asChild variant="outline">
+          <Link href="/shop">Continue shopping</Link>
+        </Button>
       </div>
     )
   }
 
   return (
-    <div className="flex flex-col items-stretch justify-stretch my-8 md:flex-row grow gap-10 md:gap-6 lg:gap-8">
-      <div className="basis-full lg:basis-2/3 flex flex-col gap-8 justify-stretch">
-        <h2 className="font-medium text-3xl">Contact</h2>
-        {!user && (
-          <div className=" bg-accent dark:bg-black rounded-lg p-4 w-full flex items-center">
-            <div className="prose dark:prose-invert">
-              <Button asChild className="no-underline text-inherit" variant="outline">
-                <Link href="/login">Log in</Link>
-              </Button>
-              <p className="mt-0">
-                <span className="mx-2">or</span>
-                <Link href="/create-account">create an account</Link>
-              </p>
-            </div>
-          </div>
-        )}
-        {user ? (
-          <div className="bg-accent dark:bg-card rounded-lg p-4 ">
-            <div>
-              <p>{user.email}</p>{' '}
-              <p>
-                Not you?{' '}
-                <Link className="underline" href="/logout">
-                  Log out
-                </Link>
-              </p>
-            </div>
-          </div>
-        ) : (
-          <div className="bg-accent dark:bg-black rounded-lg p-4 ">
-            <div>
-              <p className="mb-4">Enter your email to checkout as a guest.</p>
+    <div className="flex flex-col gap-10">
+      <CheckoutProgress current={currentStep} />
 
-              <FormItem className="mb-6">
-                <Label htmlFor="email">Email Address</Label>
+      <div className="flex grow flex-col items-stretch justify-stretch gap-10 lg:flex-row lg:gap-16">
+        <div className="order-2 flex basis-full flex-col justify-stretch gap-12 lg:order-1 lg:basis-2/3">
+          <section aria-labelledby="checkout-contact-heading" id="checkout-form">
+            <div className="mb-6 flex items-end justify-between gap-4">
+              <h2 className="font-display text-[28px] leading-9 text-ink" id="checkout-contact-heading">
+                Contact
+              </h2>
+              {!user ? (
+                <p className="font-sans text-sm text-muted-foreground">
+                  Have an account?{' '}
+                  <Link className="text-ink underline-offset-4 hover:underline" href="/login">
+                    Log in
+                  </Link>
+                </p>
+              ) : null}
+            </div>
+
+            {user ? (
+              <div className="border border-subtle bg-linen/50 p-5">
+                <p className="font-sans text-base text-ink">{user.email}</p>
+                <p className="mt-2 font-sans text-sm text-muted-foreground">
+                  Signed in. Not you?{' '}
+                  <Link className="text-ink underline-offset-4 hover:underline" href="/logout">
+                    Log out
+                  </Link>
+                </p>
+              </div>
+            ) : (
+              <FormItem>
+                <Label htmlFor="email">
+                  Email<span aria-hidden="true">*</span>
+                  <span className="sr-only"> required</span>
+                </Label>
                 <Input
-                  disabled={!emailEditable}
+                  aria-describedby="email-hint"
+                  autoComplete="email"
+                  disabled={locked}
                   id="email"
+                  inputMode="email"
                   name="email"
-                  onChange={(e) => setEmail(e.target.value)}
+                  onChange={(event) => setEmail(event.target.value)}
                   required
                   type="email"
+                  value={email}
                 />
+                <p className="font-sans text-sm text-muted-foreground" id="email-hint">
+                  We’ll send your order confirmation here. Guest checkout is available.
+                </p>
               </FormItem>
+            )}
+          </section>
 
-              <Button
-                disabled={!email || !emailEditable}
-                onClick={(e) => {
-                  e.preventDefault()
-                  setEmailEditable(false)
-                }}
-                variant="default"
-              >
-                Continue as guest
-              </Button>
-            </div>
-          </div>
-        )}
+          <section aria-labelledby="checkout-delivery-heading">
+            <h2
+              className="mb-2 font-display text-[28px] leading-9 text-ink"
+              id="checkout-delivery-heading"
+            >
+              Delivery
+            </h2>
+            <p className="mb-6 font-sans text-sm text-muted-foreground">
+              {!contactReady
+                ? 'Add your email to continue with delivery.'
+                : shippingAddress
+                  ? 'We’ll ship your order to this address.'
+                  : 'Enter the address we should ship to.'}
+            </p>
 
-        <h2 className="font-medium text-3xl">Address</h2>
-
-        {billingAddress ? (
-          <div>
-            <AddressItem
-              actions={
-                <Button
-                  variant={'outline'}
-                  disabled={Boolean(paymentData)}
-                  onClick={(e) => {
-                    e.preventDefault()
-                    setBillingAddress(undefined)
-                  }}
-                >
-                  Remove
-                </Button>
-              }
-              address={billingAddress}
-            />
-          </div>
-        ) : user ? (
-          <CheckoutAddresses heading="Billing address" setAddress={setBillingAddress} />
-        ) : (
-          <CreateAddressModal
-            disabled={!email || Boolean(emailEditable)}
-            callback={(address) => {
-              setBillingAddress(address)
-            }}
-            skipSubmission={true}
-          />
-        )}
-
-        <div className="flex gap-4 items-center">
-          <Checkbox
-            id="shippingTheSameAsBilling"
-            checked={billingAddressSameAsShipping}
-            disabled={Boolean(paymentData || (!user && (!email || Boolean(emailEditable))))}
-            onCheckedChange={(state) => {
-              setBillingAddressSameAsShipping(state as boolean)
-            }}
-          />
-          <Label htmlFor="shippingTheSameAsBilling">Shipping is the same as billing</Label>
-        </div>
-
-        {!billingAddressSameAsShipping && (
-          <>
             {shippingAddress ? (
-              <div>
+              <div className="border border-subtle bg-linen/40 p-5">
                 <AddressItem
                   actions={
                     <Button
-                      variant={'outline'}
-                      disabled={Boolean(paymentData)}
-                      onClick={(e) => {
-                        e.preventDefault()
+                      disabled={locked}
+                      onClick={(event) => {
+                        event.preventDefault()
                         setShippingAddress(undefined)
                       }}
+                      type="button"
+                      variant="outline"
                     >
-                      Remove
+                      Change
                     </Button>
                   }
                   address={shippingAddress}
@@ -253,188 +253,184 @@ export const CheckoutPage: React.FC = () => {
               </div>
             ) : user ? (
               <CheckoutAddresses
-                heading="Shipping address"
-                description="Please select a shipping address."
+                disabled={!contactReady || locked}
+                idPrefix="shipping-address"
+                selectedAddress={shippingAddress}
                 setAddress={setShippingAddress}
               />
             ) : (
-              <CreateAddressModal
+              <AddressForm
                 callback={(address) => {
                   setShippingAddress(address)
                 }}
-                disabled={!email || Boolean(emailEditable)}
-                skipSubmission={true}
+                defaultCountry="NL"
+                disabled={!contactReady || locked}
+                idPrefix="guest-shipping"
+                showTitle={false}
+                skipSubmission
+                submitLabel="Use this address"
               />
             )}
-          </>
-        )}
 
-        {!paymentData && (
-          <Button
-            className="self-start"
-            disabled={!canGoToPayment}
-            onClick={(e) => {
-              e.preventDefault()
-              void initiatePaymentIntent('stripe')
-            }}
-          >
-            Go to payment
-          </Button>
-        )}
-
-        {!paymentData?.['clientSecret'] && error && (
-          <div className="my-8">
-            <Message error={error} />
-
-            <Button
-              onClick={(e) => {
-                e.preventDefault()
-                router.refresh()
-              }}
-              variant="default"
-            >
-              Try again
-            </Button>
-          </div>
-        )}
-
-        <Suspense fallback={<React.Fragment />}>
-          {/* @ts-ignore */}
-          {paymentData && paymentData?.['clientSecret'] && (
-            <div className="pb-16">
-              <h2 className="font-medium text-3xl">Payment</h2>
-              {error && <p>{`Error: ${error}`}</p>}
-              <Elements
-                options={{
-                  appearance: {
-                    theme: 'stripe',
-                    variables: {
-                      borderRadius: '6px',
-                      colorPrimary: '#858585',
-                      gridColumnSpacing: '20px',
-                      gridRowSpacing: '20px',
-                      colorBackground: theme === 'dark' ? '#0a0a0a' : cssVariables.colors.base0,
-                      colorDanger: cssVariables.colors.error500,
-                      colorDangerText: cssVariables.colors.error500,
-                      colorIcon:
-                        theme === 'dark' ? cssVariables.colors.base0 : cssVariables.colors.base1000,
-                      colorText: theme === 'dark' ? '#858585' : cssVariables.colors.base1000,
-                      colorTextPlaceholder: '#858585',
-                      fontFamily: 'Geist, sans-serif',
-                      fontSizeBase: '16px',
-                      fontWeightBold: '600',
-                      fontWeightNormal: '500',
-                      spacingUnit: '4px',
-                    },
-                  },
-                  clientSecret: paymentData['clientSecret'] as string,
+            <div className="mt-6 flex items-start gap-3">
+              <Checkbox
+                checked={billingAddressSameAsShipping}
+                disabled={locked || !contactReady}
+                id="billingSameAsShipping"
+                onCheckedChange={(state) => {
+                  setBillingAddressSameAsShipping(state === true)
+                  if (state === true) {
+                    setBillingAddress(undefined)
+                  }
                 }}
-                stripe={stripe}
-              >
-                <div className="flex flex-col gap-8">
-                  <CheckoutForm
-                    customerEmail={email}
-                    billingAddress={billingAddress}
-                    setProcessingPayment={setProcessingPayment}
-                  />
-                  <Button
-                    variant="ghost"
-                    className="self-start"
-                    onClick={() => setPaymentData(null)}
-                  >
-                    Cancel payment
-                  </Button>
-                </div>
-              </Elements>
+              />
+              <Label className="leading-5" htmlFor="billingSameAsShipping">
+                Billing address is the same as delivery
+              </Label>
             </div>
-          )}
-        </Suspense>
+
+            {!billingAddressSameAsShipping && (
+              <div className="mt-8">
+                <h3 className="mb-4 font-display text-2xl leading-8 text-ink">Billing address</h3>
+                {billingAddress ? (
+                  <div className="border border-subtle bg-linen/40 p-5">
+                    <AddressItem
+                      actions={
+                        <Button
+                          disabled={locked}
+                          onClick={(event) => {
+                            event.preventDefault()
+                            setBillingAddress(undefined)
+                          }}
+                          type="button"
+                          variant="outline"
+                        >
+                          Change
+                        </Button>
+                      }
+                      address={billingAddress}
+                    />
+                  </div>
+                ) : user ? (
+                  <CheckoutAddresses
+                    description="Choose a billing address, or add a new one."
+                    disabled={!contactReady || locked}
+                    heading="Billing addresses"
+                    idPrefix="billing-address"
+                    selectedAddress={billingAddress}
+                    setAddress={setBillingAddress}
+                  />
+                ) : (
+                  <AddressForm
+                    callback={(address) => {
+                      setBillingAddress(address)
+                    }}
+                    defaultCountry="NL"
+                    disabled={!contactReady || locked}
+                    idPrefix="guest-billing"
+                    showTitle={false}
+                    skipSubmission
+                    submitLabel="Use this billing address"
+                  />
+                )}
+              </div>
+            )}
+          </section>
+
+          <section aria-labelledby="checkout-payment-heading">
+            <h2
+              className="mb-2 font-display text-[28px] leading-9 text-ink outline-none"
+              id="checkout-payment-heading"
+              ref={paymentHeadingRef}
+              tabIndex={-1}
+            >
+              Payment
+            </h2>
+            <p className="mb-6 font-sans text-sm text-muted-foreground">
+              {paymentReady
+                ? 'Choose a payment method and confirm your order.'
+                : 'Continue once contact and delivery details are complete.'}
+            </p>
+
+            {!paymentReady && (
+              <Button
+                className="w-full sm:w-auto"
+                disabled={!canGoToPayment || isInitiatingPayment}
+                onClick={(event) => {
+                  event.preventDefault()
+                  void initiatePaymentIntent('stripe')
+                }}
+                type="button"
+              >
+                {isInitiatingPayment ? 'Preparing payment…' : 'Continue to payment'}
+              </Button>
+            )}
+
+            {!paymentReady && error && (
+              <div className="mt-6">
+                <Message className="my-0 mb-4" error={error} />
+                <Button
+                  onClick={(event) => {
+                    event.preventDefault()
+                    router.refresh()
+                  }}
+                  type="button"
+                  variant="outline"
+                >
+                  Try again
+                </Button>
+              </div>
+            )}
+
+            <Suspense fallback={<React.Fragment />}>
+              {paymentData && paymentData?.['clientSecret'] && (
+                <Elements
+                  options={{
+                    appearance: paymentAppearance,
+                    clientSecret: paymentData['clientSecret'] as string,
+                  }}
+                  stripe={stripe}
+                >
+                  <div className="flex flex-col gap-6">
+                    <CheckoutForm
+                      amount={cart.subtotal || 0}
+                      billingAddress={
+                        billingAddressSameAsShipping ? shippingAddress : billingAddress
+                      }
+                      customerEmail={contactEmail}
+                      setProcessingPayment={setProcessingPayment}
+                    />
+                    <Button
+                      className="self-start"
+                      disabled={isProcessingPayment}
+                      onClick={() => setPaymentData(null)}
+                      type="button"
+                      variant="ghost"
+                    >
+                      Change delivery details
+                    </Button>
+                  </div>
+                </Elements>
+              )}
+            </Suspense>
+          </section>
+        </div>
+
+        <div className="order-1 basis-full lg:order-2 lg:basis-1/3 lg:border-l lg:border-subtle lg:pl-10">
+          <CheckoutOrderSummary cart={cart} />
+        </div>
       </div>
 
-      {!cartIsEmpty && (
-        <div className="basis-full lg:basis-1/3 lg:pl-8 p-8 border-none bg-primary/5 flex flex-col gap-8 rounded-lg">
-          <h2 className="text-3xl font-medium">Your cart</h2>
-          {cart?.items?.map((item, index) => {
-            if (typeof item.product === 'object' && item.product) {
-              const {
-                product,
-                product: { id, meta, title, gallery },
-                quantity,
-                variant,
-              } = item
-
-              if (!quantity) return null
-
-              let image = gallery?.[0]?.image || meta?.image
-              let price = product?.priceInEUR
-
-              const isVariant = Boolean(variant) && typeof variant === 'object'
-
-              if (isVariant) {
-                price = variant?.priceInEUR
-
-                const imageVariant = product.gallery?.find((item) => {
-                  if (!item.variantOption) return false
-                  const variantOptionID =
-                    typeof item.variantOption === 'object'
-                      ? item.variantOption.id
-                      : item.variantOption
-
-                  const hasMatch = variant?.options?.some((option) => {
-                    if (typeof option === 'object') return option.id === variantOptionID
-                    else return option === variantOptionID
-                  })
-
-                  return hasMatch
-                })
-
-                if (imageVariant && typeof imageVariant.image !== 'string') {
-                  image = imageVariant.image
-                }
-              }
-
-              return (
-                <div className="flex items-start gap-4" key={index}>
-                  <div className="flex items-stretch justify-stretch h-20 w-20 p-2 rounded-lg border">
-                    <div className="relative w-full h-full">
-                      {image && typeof image !== 'string' && (
-                        <Media className="" fill imgClassName="rounded-lg" resource={image} />
-                      )}
-                    </div>
-                  </div>
-                  <div className="flex grow justify-between items-center">
-                    <div className="flex flex-col gap-1">
-                      <p className="font-medium text-lg">{title}</p>
-                      {variant && typeof variant === 'object' && (
-                        <p className="text-sm font-mono text-primary/50 tracking-widest">
-                          {variant.options
-                            ?.map((option) => {
-                              if (typeof option === 'object') return option.label
-                              return null
-                            })
-                            .join(', ')}
-                        </p>
-                      )}
-                      <div>
-                        {'x'}
-                        {quantity}
-                      </div>
-                    </div>
-
-                    {typeof price === 'number' && <Price amount={price} />}
-                  </div>
-                </div>
-              )
-            }
-            return null
-          })}
-          <hr />
-          <div className="flex justify-between items-center gap-2">
-            <span className="uppercase">Total</span>{' '}
-            <Price className="text-3xl font-medium" amount={cart.subtotal || 0} />
-          </div>
-        </div>
-      )}
+      <p className="sr-only" role="status">
+        {canGoToPayment
+          ? 'Contact and delivery details are complete.'
+          : 'Complete contact and delivery details to continue to payment.'}
+      </p>
+      {typeof cart.subtotal === 'number' ? (
+        <p className="sr-only">
+          Order total <Price amount={cart.subtotal} as="span" />
+        </p>
+      ) : null}
     </div>
   )
 }

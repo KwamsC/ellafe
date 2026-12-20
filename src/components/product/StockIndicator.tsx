@@ -40,13 +40,16 @@ export const StockIndicator: React.FC<Props> = ({ product }) => {
   }, [product.enableVariants, selectedVariant, product.inventory])
 
   if (product.enableVariants && !selectedVariant) {
-    return null
+    return <p className="font-sans text-sm text-muted-foreground">Select a finish to continue.</p>
   }
 
-  return (
-    <div className="uppercase font-mono text-sm font-medium text-gray-500">
-      {stockQuantity < 10 && stockQuantity > 0 && <p>Only {stockQuantity} left in stock</p>}
-      {(stockQuantity === 0 || !stockQuantity) && <p>Out of stock</p>}
-    </div>
-  )
+  if (stockQuantity < 10 && stockQuantity > 0) {
+    return <p className="font-sans text-sm text-muted-foreground">Only {stockQuantity} left</p>
+  }
+
+  if (stockQuantity === 0 || !stockQuantity) {
+    return <p className="font-sans text-sm text-muted-foreground">Currently unavailable</p>
+  }
+
+  return <p className="font-sans text-sm text-muted-foreground">Available</p>
 }

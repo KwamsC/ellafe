@@ -12,20 +12,13 @@ type Props = {
 export const Label: React.FC<Props> = ({ amount, position = 'bottom', title }) => {
   return (
     <div
-      className={clsx('absolute bottom-0 left-0 flex w-full px-4 pb-4 @container/label', {
-        '': position === 'center',
+      className={clsx('absolute inset-x-0 bottom-0 flex w-full bg-linear-to-t from-night/50 to-transparent px-5 pt-12 pb-5', {
+        'items-center justify-center': position === 'center',
       })}
     >
-      <div className="flex items-end justify-between text-sm grow font-semibold ">
-        <h3 className="mr-4 font-mono line-clamp-2 border p-2 px-3 leading-none tracking-tight rounded-full bg-white/70 text-black backdrop-blur-md dark:border-neutral-800 dark:bg-black/70 dark:text-white">
-          {title}
-        </h3>
-
-        <Price
-          amount={amount}
-          className="flex-none rounded-full bg-blue-600 p-2 text-white"
-          currencyCodeClassName="hidden @[275px]/label:inline"
-        />
+      <div className="flex w-full items-end justify-between gap-4 text-paper">
+        <h3 className="font-display text-xl leading-7">{title}</h3>
+        <Price amount={amount} className="font-sans text-sm" />
       </div>
     </div>
   )

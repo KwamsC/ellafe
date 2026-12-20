@@ -4,11 +4,6 @@ import configPromise from '@payload-config'
 import { getPayload } from 'payload'
 import React from 'react'
 
-export const metadata = {
-  description: 'Search for products in the store.',
-  title: 'Shop',
-}
-
 type SearchParams = { [key: string]: string | string[] | undefined }
 
 type Props = {
@@ -23,75 +18,77 @@ export default async function ShopPage({ searchParams }: Props) {
     collection: 'products',
     draft: false,
     overrideAccess: false,
+    depth: 1,
     select: {
       title: true,
       slug: true,
       gallery: true,
       categories: true,
       priceInEUR: true,
+      enableVariants: true,
+      variantTypes: true,
+      variants: true,
     },
     ...(sort ? { sort } : { sort: 'title' }),
-    ...(searchValue || category
-      ? {
-          where: {
-            and: [
+    where: {
+      and: [
+        {
+          _status: {
+            equals: 'published',
+          },
+        },
+        ...(searchValue
+          ? [
               {
-                _status: {
-                  equals: 'published',
+                or: [
+                  {
+                    title: {
+                      like: searchValue,
+                    },
+                  },
+                  {
+                    description: {
+                      like: searchValue,
+                    },
+                  },
+                ],
+              },
+            ]
+          : []),
+        ...(category
+          ? [
+              {
+                categories: {
+                  contains: category,
                 },
               },
-              ...(searchValue
-                ? [
-                    {
-                      or: [
-                        {
-                          title: {
-                            like: searchValue,
-                          },
-                        },
-                        {
-                          description: {
-                            like: searchValue,
-                          },
-                        },
-                      ],
-                    },
-                  ]
-                : []),
-              ...(category
-                ? [
-                    {
-                      categories: {
-                        contains: category,
-                      },
-                    },
-                  ]
-                : []),
-            ],
-          },
-        }
-      : {}),
+            ]
+          : []),
+      ],
+    },
   })
 
-  const resultsText = products.docs.length > 1 ? 'results' : 'result'
+  const resultsText = products.docs.length > 1 ? 'pieces' : 'piece'
 
   return (
     <div>
       {searchValue ? (
-        <p className="mb-4">
+        <p className="mb-8 font-sans text-sm text-muted-foreground">
           {products.docs?.length === 0
             ? 'There are no products that match '
             : `Showing ${products.docs.length} ${resultsText} for `}
-          <span className="font-bold">&quot;{searchValue}&quot;</span>
+          <span className="text-ink">&quot;{searchValue}&quot;</span>
         </p>
       ) : null}
 
       {!searchValue && products.docs?.length === 0 && (
-        <p className="mb-4">No products found. Please try different filters.</p>
+        <p className="mb-8 font-sans text-base text-muted-foreground">
+          The collection is being prepared.
+        </p>
       )}
 
       {products?.docs.length > 0 ? (
-        <Grid className="grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
+        <Grid className="grid-cols-1 gap-10 sm:grid-cols-2 xl:grid-cols-3">
           {products.docs.map((product) => {
             return <ProductGridItem key={product.id} product={product} />
           })}

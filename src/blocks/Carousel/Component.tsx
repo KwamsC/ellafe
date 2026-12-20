@@ -11,7 +11,7 @@ export const CarouselBlock: React.FC<
     id?: DefaultDocumentIDType
   }
 > = async (props) => {
-  const { id, categories, limit = 3, populateBy, selectedDocs } = props
+  const { categories, limit = 3, populateBy, selectedDocs } = props
 
   let products: Product[] = []
 
@@ -29,30 +29,29 @@ export const CarouselBlock: React.FC<
       collection: 'products',
       depth: 1,
       limit: limit || undefined,
-      overrideAccess: true,
-      ...(flattenedCategories && flattenedCategories.length > 0
-        ? {
-            where: {
-              categories: {
-                in: flattenedCategories,
-              },
-            },
-          }
-        : {}),
+      overrideAccess: false,
+      where: {
+        and: [
+          { _status: { equals: 'published' } },
+          ...(flattenedCategories && flattenedCategories.length > 0
+            ? [{ categories: { in: flattenedCategories } }]
+            : []),
+        ],
+      },
     })
 
     products = fetchedProducts.docs
   } else if (selectedDocs?.length) {
-    products = selectedDocs.map((post) => {
-      if (typeof post.value !== 'string') return post.value
-    }) as Product[]
+    products = selectedDocs
+      .map((post) => (typeof post.value === 'object' ? post.value : null))
+      .filter((post): post is Product => Boolean(post))
   }
 
   if (!products?.length) return null
 
   return (
-    <div className=" w-full pb-6 pt-1">
+    <section className="bg-paper py-12 md:py-16">
       <CarouselClient products={products} />
-    </div>
+    </section>
   )
 }

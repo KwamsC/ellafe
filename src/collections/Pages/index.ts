@@ -9,6 +9,7 @@ import { CallToAction } from '../../blocks/CallToAction/config'
 import { Carousel } from '../../blocks/Carousel/config'
 import { Content } from '../../blocks/Content/config'
 import { EditorialFeature } from '../../blocks/EditorialFeature/config'
+import { FeaturedProduct } from '../../blocks/FeaturedProduct/config'
 import { FormBlock } from '../../blocks/Form/config'
 import { MediaBlock } from '../../blocks/MediaBlock/config'
 import { ThreeItemGrid } from '../../blocks/ThreeItemGrid/config'
@@ -81,6 +82,7 @@ export const Pages: CollectionConfig<'pages'> = {
                 CallToAction,
                 Content,
                 EditorialFeature,
+                FeaturedProduct,
                 MediaBlock,
                 Archive,
                 Carousel,

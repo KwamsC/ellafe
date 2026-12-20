@@ -1,6 +1,6 @@
 import type { CollectionAfterChangeHook, CollectionAfterDeleteHook } from 'payload'
 
-import { revalidatePath } from 'next/cache'
+import { revalidatePath, revalidateTag } from 'next/cache'
 
 import type { Product } from '@/payload-types'
 
@@ -17,6 +17,7 @@ export const revalidateProduct: CollectionAfterChangeHook<Product> = ({
 
       revalidatePath(path)
       revalidatePath('/shop')
+      revalidateTag('products-sitemap', 'max')
     }
 
     if (previousDoc?._status === 'published' && doc._status !== 'published' && previousDoc.slug) {
@@ -26,6 +27,7 @@ export const revalidateProduct: CollectionAfterChangeHook<Product> = ({
 
       revalidatePath(oldPath)
       revalidatePath('/shop')
+      revalidateTag('products-sitemap', 'max')
     }
   }
 
@@ -39,6 +41,7 @@ export const revalidateProductDelete: CollectionAfterDeleteHook<Product> = ({
   if (!context.disableRevalidate && doc?.slug) {
     revalidatePath(`/products/${doc.slug}`)
     revalidatePath('/shop')
+    revalidateTag('products-sitemap', 'max')
   }
 
   return doc

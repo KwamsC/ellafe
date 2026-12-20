@@ -21,7 +21,7 @@ export const MediaBlock: React.FC<Props> = (props) => {
   return (
     <div
       className={cn(
-        '',
+        'py-10 md:py-16',
         {
           container: enableGutter,
         },
@@ -29,7 +29,14 @@ export const MediaBlock: React.FC<Props> = (props) => {
       )}
     >
       {(media || staticImage) && (
-        <Media imgClassName={cn(imgClassName)} resource={media} src={staticImage} />
+        <div className="relative aspect-16/10 overflow-hidden bg-linen">
+          <Media
+            fill
+            imgClassName={cn('object-cover', imgClassName)}
+            resource={media}
+            src={staticImage}
+          />
+        </div>
       )}
     </div>
   )

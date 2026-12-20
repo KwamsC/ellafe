@@ -1,10 +1,10 @@
-import React from "react";
+import React from 'react'
 
-import type { EditorialFeatureBlock as EditorialFeatureBlockProps } from "@/payload-types";
+import type { EditorialFeatureBlock as EditorialFeatureBlockProps } from '@/payload-types'
 
-import { CMSLink } from "@/components/Link";
-import { Media } from "@/components/Media";
-import { cn } from "@/utilities/ui";
+import { CMSLink } from '@/components/Link'
+import { Media } from '@/components/Media'
+import { cn } from '@/utilities/ui'
 
 export const EditorialFeatureBlock: React.FC<EditorialFeatureBlockProps> = ({
   body,
@@ -15,22 +15,19 @@ export const EditorialFeatureBlock: React.FC<EditorialFeatureBlockProps> = ({
   link,
   media,
 }) => {
-  const imageOnLeft = imagePosition === "left";
+  const imageOnLeft = imagePosition === 'left'
 
   return (
-    <section
-      className="mx-auto w-full max-w-7xl py-6 bg-white px-6 lg:px-0 lg:py-0"
-      data-theme="light"
-    >
-      <div className="grid lg:min-h-147 lg:grid-cols-2">
+    <section className="bg-paper py-16 md:py-24" data-theme="light">
+      <div className="container grid items-center gap-10 lg:grid-cols-12 lg:gap-16">
         <div
           className={cn(
-            "flex flex-col items-start justify-center gap-6 py-10 lg:p-10",
-            imageOnLeft ? "order-1 lg:order-2" : "order-1",
+            'flex flex-col items-start justify-center gap-6 lg:col-span-5',
+            imageOnLeft ? 'lg:order-2' : 'lg:order-1',
           )}
         >
           {eyebrow ? (
-            <p className="font-sans text-xs font-medium leading-4.5 tracking-[1.2px] text-muted-foreground uppercase">
+            <p className="font-sans text-xs font-medium tracking-[0.18em] text-bronze uppercase">
               {eyebrow}
             </p>
           ) : null}
@@ -38,7 +35,7 @@ export const EditorialFeatureBlock: React.FC<EditorialFeatureBlockProps> = ({
             {heading}
           </h2>
           {body ? (
-            <p className="w-full font-sans text-base leading-6.5 text-muted-foreground">
+            <p className="w-full max-w-md font-sans text-base leading-7 text-muted-foreground">
               {body}
             </p>
           ) : null}
@@ -48,21 +45,20 @@ export const EditorialFeatureBlock: React.FC<EditorialFeatureBlockProps> = ({
         </div>
         <div
           className={cn(
-            "relative aspect-424/588 w-full lg:aspect-auto lg:h-full lg:min-h-147",
-            imageOnLeft ? "order-2 lg:order-1" : "order-2",
+            'relative aspect-4/5 w-full overflow-hidden bg-linen lg:col-span-7 lg:aspect-5/6',
+            imageOnLeft ? 'lg:order-1' : 'lg:order-2',
           )}
         >
           {media ? (
             <Media
               fill
               imgClassName="object-cover"
-              pictureClassName="absolute inset-0"
               resource={media}
-              size="(max-width: 1024px) 100vw, 640px"
+              size="(max-width: 1024px) 100vw, 58vw"
             />
           ) : null}
         </div>
       </div>
     </section>
-  );
-};
+  )
+}

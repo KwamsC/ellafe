@@ -1,6 +1,7 @@
 'use client'
 
 import { Message } from '@/components/Message'
+import { Price } from '@/components/Price'
 import { Button } from '@/components/ui/button'
 import { PaymentElement, useElements, useStripe } from '@stripe/react-stripe-js'
 import { useRouter } from 'next/navigation'
@@ -10,6 +11,7 @@ import { Address } from '@/payload-types'
 import { getClientSideURL } from '@/utilities/getURL'
 
 type Props = {
+  amount: number
   customerEmail?: string
   billingAddress?: Partial<Address>
   shippingAddress?: Partial<Address>
@@ -17,6 +19,7 @@ type Props = {
 }
 
 export const CheckoutForm: React.FC<Props> = ({
+  amount,
   customerEmail,
   billingAddress,
   setProcessingPayment,
@@ -29,15 +32,21 @@ export const CheckoutForm: React.FC<Props> = ({
   const { clearCart } = useCart()
   const { confirmOrder } = usePayments()
 
+  const resetPaymentState = () => {
+    setIsLoading(false)
+    setProcessingPayment(false)
+  }
+
   const handleSubmit = useCallback(
     async (e: FormEvent) => {
       e.preventDefault()
+      setError(null)
       setIsLoading(true)
       setProcessingPayment(true)
 
       if (stripe && elements) {
         try {
-          const returnUrl = `${getClientSideURL()}/checkout/confirm-order${customerEmail ? `?email=${customerEmail}` : ''}`
+          const returnUrl = `${getClientSideURL()}/checkout/confirm-order${customerEmail ? `?email=${encodeURIComponent(customerEmail)}` : ''}`
 
           const { error: stripeError, paymentIntent } = await stripe.confirmPayment({
             confirmParams: {
@@ -90,29 +99,31 @@ export const CheckoutForm: React.FC<Props> = ({
                 const queryString = queryParams.toString()
                 const redirectUrl = `/orders/${confirmResult.orderID}${queryString ? `?${queryString}` : ''}`
 
-                // Clear the cart after successful payment
                 clearCart()
-
-                // Redirect to order confirmation page
                 router.push(redirectUrl)
+                return
               }
+
+              setError('Payment succeeded, but the order could not be confirmed. Please contact us.')
+              resetPaymentState()
             } catch (err) {
-              console.log({ err })
               const msg = err instanceof Error ? err.message : 'Something went wrong.'
               setError(`Error while confirming order: ${msg}`)
-              setIsLoading(false)
+              resetPaymentState()
             }
-          }
-          if (stripeError?.message) {
+          } else if (stripeError?.message) {
             setError(stripeError.message)
-            setIsLoading(false)
+            resetPaymentState()
+          } else {
+            resetPaymentState()
           }
         } catch (err) {
           const msg = err instanceof Error ? err.message : 'Something went wrong.'
           setError(`Error while submitting payment: ${msg}`)
-          setIsLoading(false)
-          setProcessingPayment(false)
+          resetPaymentState()
         }
+      } else {
+        resetPaymentState()
       }
     },
     [
@@ -134,13 +145,23 @@ export const CheckoutForm: React.FC<Props> = ({
   )
 
   return (
-    <form onSubmit={handleSubmit}>
-      {error && <Message error={error} />}
+    <form aria-busy={isLoading} onSubmit={handleSubmit}>
+      {error ? <Message className="mt-0" error={error} /> : null}
       <PaymentElement />
-      <div className="mt-8 flex gap-4">
-        <Button disabled={!stripe || isLoading} type="submit" variant="default">
-          {isLoading ? 'Loading...' : 'Pay now'}
+      <div className="mt-8 flex flex-col gap-3">
+        <Button className="w-full sm:w-auto" disabled={!stripe || isLoading} type="submit">
+          {isLoading ? (
+            'Processing payment…'
+          ) : (
+            <>
+              Pay <Price amount={amount} as="span" className="ml-2" />
+            </>
+          )}
         </Button>
+        <p className="font-sans text-xs leading-5 text-muted-foreground">
+          By paying, you confirm your order with ELLA&apos;FÉ. Card details are handled by Stripe and
+          never stored on this site.
+        </p>
       </div>
     </form>
   )

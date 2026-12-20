@@ -94,20 +94,17 @@ export const AccountForm: React.FC = () => {
     <form className="max-w-xl" onSubmit={handleSubmit(onSubmit)}>
       {!changePassword ? (
         <Fragment>
-          <div className="prose dark:prose-invert mb-8">
-            <p className="">
-              {'Change your account details below, or '}
-              <Button
-                className="px-0 text-inherit underline hover:cursor-pointer"
-                onClick={() => setChangePassword(!changePassword)}
-                type="button"
-                variant="link"
-              >
-                click here
-              </Button>
-              {' to change your password.'}
-            </p>
-          </div>
+          <p className="mb-8 font-sans text-base leading-7 text-muted-foreground">
+            Change your account details below, or{' '}
+            <button
+              className="text-ink underline-offset-4 hover:underline"
+              onClick={() => setChangePassword(!changePassword)}
+              type="button"
+            >
+              change your password
+            </button>
+            .
+          </p>
 
           <div className="flex flex-col gap-8 mb-8">
             <FormItem>
@@ -137,20 +134,17 @@ export const AccountForm: React.FC = () => {
         </Fragment>
       ) : (
         <Fragment>
-          <div className="prose dark:prose-invert mb-8">
-            <p>
-              {'Change your password below, or '}
-              <Button
-                className="px-0 text-inherit underline hover:cursor-pointer"
-                onClick={() => setChangePassword(!changePassword)}
-                type="button"
-                variant="link"
-              >
-                cancel
-              </Button>
-              .
-            </p>
-          </div>
+          <p className="mb-8 font-sans text-base leading-7 text-muted-foreground">
+            Change your password below, or{' '}
+            <button
+              className="text-ink underline-offset-4 hover:underline"
+              onClick={() => setChangePassword(!changePassword)}
+              type="button"
+            >
+              cancel
+            </button>
+            .
+          </p>
 
           <div className="flex flex-col gap-8 mb-8">
             <FormItem>

@@ -9,6 +9,7 @@ import { CallToActionBlock } from "@/blocks/CallToAction/Component";
 import { CarouselBlock } from "@/blocks/Carousel/Component";
 import { ContentBlock } from "@/blocks/Content/Component";
 import { EditorialFeatureBlock } from "@/blocks/EditorialFeature/Component";
+import { FeaturedProductBlock } from "@/blocks/FeaturedProduct/Component";
 import { FormBlock } from "@/blocks/Form/Component";
 import { MediaBlock } from "@/blocks/MediaBlock/Component";
 import { ThreeItemGridBlock } from "@/blocks/ThreeItemGrid/Component";
@@ -21,6 +22,7 @@ const blockComponents = {
   content: ContentBlock,
   cta: CallToActionBlock,
   editorialFeature: EditorialFeatureBlock,
+  featuredProduct: FeaturedProductBlock,
   formBlock: FormBlock,
   mediaBlock: MediaBlock,
   threeItemGrid: ThreeItemGridBlock,

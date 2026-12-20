@@ -3,7 +3,7 @@ import React, { useCallback, useMemo } from 'react'
 
 import { Category } from '@/payload-types'
 import { usePathname, useSearchParams, useRouter } from 'next/navigation'
-import clsx from 'clsx'
+import { cn } from '@/utilities/ui'
 
 type Props = {
   category: Category
@@ -34,10 +34,12 @@ export const CategoryItem: React.FC<Props> = ({ category }) => {
 
   return (
     <button
+      className={cn(
+        'font-sans text-sm text-muted-foreground transition-colors hover:text-ink',
+        isActive && 'text-ink underline underline-offset-4',
+      )}
       onClick={() => setQuery()}
-      className={clsx('hover:cursor-pointer', {
-        ' underline': isActive,
-      })}
+      type="button"
     >
       {category.title}
     </button>

@@ -5,10 +5,16 @@ interface Props {
   className?: string
   loading?: 'lazy' | 'eager'
   priority?: 'auto' | 'high' | 'low'
+  variant?: 'dark' | 'light'
 }
 
 export const Logo = (props: Props) => {
-  const { loading: loadingFromProps, priority: priorityFromProps, className } = props
+  const {
+    loading: loadingFromProps,
+    priority: priorityFromProps,
+    className,
+    variant = 'dark',
+  } = props
 
   const loading = loadingFromProps || 'lazy'
   const priority = priorityFromProps || 'low'
@@ -16,14 +22,14 @@ export const Logo = (props: Props) => {
   return (
     /* eslint-disable @next/next/no-img-element */
     <img
-      alt="Ellafe Logo"
+      alt="Ella'Fé"
       width={194}
       height={36}
       loading={loading}
       fetchPriority={priority}
       decoding="async"
-      className={clsx('max-w-[9.375rem] w-full h-[40px]', className)}
-      src="/ellafe-white.svg"
+      className={clsx('h-8 w-auto md:h-9', className)}
+      src={variant === 'light' ? '/ellafe-white.svg' : '/media/ellafe.svg'}
     />
   )
 }

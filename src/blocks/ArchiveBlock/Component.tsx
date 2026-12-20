@@ -31,37 +31,40 @@ export const ArchiveBlock: React.FC<
       collection: 'products',
       depth: 1,
       limit,
-      overrideAccess: true,
-      ...(flattenedCategories && flattenedCategories.length > 0
-        ? {
-            where: {
-              categories: {
-                in: flattenedCategories,
-              },
-            },
-          }
-        : {}),
+      overrideAccess: false,
+      where: {
+        and: [
+          { _status: { equals: 'published' } },
+          ...(flattenedCategories && flattenedCategories.length > 0
+            ? [
+                {
+                  categories: {
+                    in: flattenedCategories,
+                  },
+                },
+              ]
+            : []),
+        ],
+      },
     })
 
     posts = fetchedProducts.docs
-  } else {
-    if (selectedDocs?.length) {
-      const filteredSelectedPosts = selectedDocs.map((post) => {
-        if (typeof post.value === 'object') return post.value
-      }) as Product[]
-
-      posts = filteredSelectedPosts
-    }
+  } else if (selectedDocs?.length) {
+    posts = selectedDocs
+      .map((post) => (typeof post.value === 'object' ? post.value : null))
+      .filter((post): post is Product => Boolean(post))
   }
 
+  if (!posts.length && !introContent) return null
+
   return (
-    <div className="my-16" id={`block-${id}`}>
-      {introContent && (
-        <div className="container mb-16">
-          <RichText className="ml-0 max-w-3xl" data={introContent} enableGutter={false} />
+    <section className="bg-paper py-16 md:py-24" id={`block-${id}`}>
+      {introContent ? (
+        <div className="container mb-12 max-w-3xl">
+          <RichText className="ml-0" data={introContent} enableGutter={false} />
         </div>
-      )}
+      ) : null}
       <CollectionArchive posts={posts} />
-    </div>
+    </section>
   )
 }

@@ -60,23 +60,23 @@ export const FindOrderForm: React.FC<Props> = ({ initialEmail }) => {
   if (success) {
     return (
       <Fragment>
-        <h1 className="text-xl mb-4">Check your email</h1>
-        <div className="prose dark:prose-invert">
-          <p>
-            {`If an order exists with the provided email and order ID, we've sent you an email with a link to view your order details.`}
-          </p>
-        </div>
+        <h1 className="mb-4 font-display text-[40px] leading-12 text-ink">Check your email</h1>
+        <p className="font-sans text-base leading-7 text-muted-foreground">
+          If an order exists with the provided email and order ID, we have sent a link to view your
+          order details.
+        </p>
       </Fragment>
     )
   }
 
   return (
     <Fragment>
-      <h1 className="text-xl mb-4">Find my order</h1>
-      <div className="prose dark:prose-invert mb-8">
-        <p>{`Please enter your email and order ID below. We'll send you a link to view your order.`}</p>
-      </div>
-      <form className="max-w-lg flex flex-col gap-8" onSubmit={handleSubmit(onSubmit)}>
+      <p className="font-sans text-xs tracking-[0.18em] text-bronze uppercase">Orders</p>
+      <h1 className="mt-2 mb-4 font-display text-[40px] leading-12 text-ink">Find my order</h1>
+      <p className="mb-10 max-w-md font-sans text-base leading-7 text-muted-foreground">
+        Enter your email and order ID. We will send a link to view your order.
+      </p>
+      <form className="flex max-w-lg flex-col gap-8" onSubmit={handleSubmit(onSubmit)}>
         <FormItem>
           <Label htmlFor="email" className="mb-2">
             Email address
@@ -103,7 +103,7 @@ export const FindOrderForm: React.FC<Props> = ({ initialEmail }) => {
         </FormItem>
         {submitError && <FormError message={submitError} />}
         <Button type="submit" className="self-start" variant="default" disabled={isSubmitting}>
-          {isSubmitting ? 'Sending...' : 'Find order'}
+          {isSubmitting ? 'Sending…' : 'Find order'}
         </Button>
       </form>
     </Fragment>

@@ -16,6 +16,8 @@ import { GetPlatformProxyOptions } from 'wrangler'
 import { r2Storage } from '@payloadcms/storage-r2'
 import { getServerSideURL } from '@/utilities/getURL'
 import { ProductsCollection } from '@/collections/Products'
+import { brandFormEmails } from '@/emails/formSubmission'
+import { sendOrderConfirmationEmails } from '@/hooks/sendOrderConfirmationEmails'
 import { currencies } from '@/lib/currencies'
 import { adminOnlyFieldAccess } from '@/access/adminOnlyFieldAccess'
 import { adminOrPublishedStatus } from '@/access/adminOrPublishedStatus'
@@ -28,13 +30,17 @@ const isCLI = process.argv.some((value) => realpath(value).endsWith(path.join('p
 const isProduction = process.env.NODE_ENV === 'production'
 
 const generateTitle: GenerateTitle<Page | Product> = ({ doc }) => {
-  return doc?.title ? `${doc.title} | Ella'Fe` : "Ella'Fe"
+  return doc?.title ? `${doc.title} | ELLA'FÉ` : "ELLA'FÉ"
 }
 
-const generateURL: GenerateURL<Page | Product> = ({ doc }) => {
+const generateURL: GenerateURL<Page | Product> = ({ collectionSlug, doc }) => {
   const url = getServerSideURL()
 
-  return doc?.slug ? `${url}/${doc.slug}` : url
+  if (!doc?.slug) return url
+  if (collectionSlug === 'products') return `${url}/products/${doc.slug}`
+  if (doc.slug === 'home') return url
+
+  return `${url}/${doc.slug}`
 }
 
 const cloudflare =
@@ -70,6 +76,7 @@ export const plugins: Plugin[] = [
     generateURL,
   }),
   formBuilderPlugin({
+    beforeEmail: brandFormEmails,
     fields: {
       payment: false,
     },
@@ -126,6 +133,13 @@ export const plugins: Plugin[] = [
     orders: {
       ordersCollectionOverride: ({ defaultCollection }) => ({
         ...defaultCollection,
+        hooks: {
+          ...defaultCollection.hooks,
+          afterChange: [
+            ...(defaultCollection.hooks?.afterChange ?? []),
+            sendOrderConfirmationEmails,
+          ],
+        },
         fields: [
           ...defaultCollection.fields,
           {

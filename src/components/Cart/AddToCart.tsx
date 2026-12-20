@@ -3,18 +3,21 @@
 import { Button } from '@/components/ui/button'
 import type { Product, Variant } from '@/payload-types'
 
+import { useCartUI } from '@/providers/CartUI'
 import { useCart } from '@payloadcms/plugin-ecommerce/client/react'
-import clsx from 'clsx'
 import { useSearchParams } from 'next/navigation'
-import React, { useCallback, useMemo } from 'react'
+import React, { useCallback, useMemo, useState } from 'react'
 import { toast } from 'sonner'
+
 type Props = {
   product: Product
 }
 
 export function AddToCart({ product }: Props) {
   const { addItem, cart, isLoading } = useCart()
+  const { openCart } = useCartUI()
   const searchParams = useSearchParams()
+  const [quantity, setQuantity] = useState(1)
 
   const variants = product.variants?.docs || []
 
@@ -37,18 +40,30 @@ export function AddToCart({ product }: Props) {
     return undefined
   }, [product.enableVariants, searchParams, variants])
 
+  const availableInventory = product.enableVariants
+    ? selectedVariant?.inventory || 0
+    : product.inventory || 0
+
   const addToCart = useCallback(
     (e: React.FormEvent<HTMLButtonElement>) => {
       e.preventDefault()
 
-      addItem({
-        product: product.id,
-        variant: selectedVariant?.id ?? undefined,
-      }).then(() => {
-        toast.success('Item added to cart.')
-      })
+      addItem(
+        {
+          product: product.id,
+          variant: selectedVariant?.id ?? undefined,
+        },
+        quantity,
+      )
+        .then(() => {
+          toast.success('Added to your bag.')
+          openCart()
+        })
+        .catch(() => {
+          toast.error('Unable to add this piece to your bag.')
+        })
     },
-    [addItem, product, selectedVariant],
+    [addItem, openCart, product, quantity, selectedVariant],
   )
 
   const disabled = useMemo<boolean>(() => {
@@ -68,41 +83,53 @@ export function AddToCart({ product }: Props) {
       }
     })
 
-    if (existingItem) {
-      const existingQuantity = existingItem.quantity
-
-      if (product.enableVariants) {
-        return existingQuantity >= (selectedVariant?.inventory || 0)
-      }
-      return existingQuantity >= (product.inventory || 0)
-    }
+    const existingQuantity = existingItem?.quantity || 0
 
     if (product.enableVariants) {
-      if (!selectedVariant) {
-        return true
-      }
-
-      if (selectedVariant.inventory === 0) {
-        return true
-      }
-    } else {
-      if (product.inventory === 0) {
-        return true
-      }
+      if (!selectedVariant) return true
+      if ((selectedVariant.inventory || 0) === 0) return true
+      return existingQuantity + quantity > (selectedVariant.inventory || 0)
     }
 
-    return false
-  }, [selectedVariant, cart?.items, product])
+    if ((product.inventory || 0) === 0) return true
+    return existingQuantity + quantity > (product.inventory || 0)
+  }, [selectedVariant, cart?.items, product, quantity])
 
   return (
-    <Button
-      aria-label="Add to cart"
-      className="w-full"
-      disabled={disabled || isLoading}
-      onClick={addToCart}
-      type="submit"
-    >
-      Add to cart
-    </Button>
+    <div className="flex w-full flex-col gap-4">
+      <div className="flex items-center gap-4">
+        <p className="font-sans text-xs tracking-[0.16em] text-bronze uppercase">Quantity</p>
+        <div className="inline-flex h-11 items-center border border-subtle">
+          <button
+            aria-label="Decrease quantity"
+            className="flex size-11 items-center justify-center text-ink disabled:opacity-40"
+            disabled={quantity <= 1}
+            onClick={() => setQuantity((value) => Math.max(1, value - 1))}
+            type="button"
+          >
+            −
+          </button>
+          <span className="w-8 text-center font-sans text-sm">{quantity}</span>
+          <button
+            aria-label="Increase quantity"
+            className="flex size-11 items-center justify-center text-ink disabled:opacity-40"
+            disabled={quantity >= availableInventory}
+            onClick={() => setQuantity((value) => value + 1)}
+            type="button"
+          >
+            +
+          </button>
+        </div>
+      </div>
+      <Button
+        aria-label="Add to bag"
+        className="w-full"
+        disabled={disabled || isLoading}
+        onClick={addToCart}
+        type="submit"
+      >
+        {isLoading ? 'Adding…' : 'Add to bag'}
+      </Button>
+    </div>
   )
 }

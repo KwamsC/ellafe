@@ -1,7 +1,6 @@
 import type { Metadata } from 'next'
 
 import { RenderParams } from '@/components/RenderParams'
-import Link from 'next/link'
 import React from 'react'
 
 import { headers as getHeaders } from 'next/headers'
@@ -9,6 +8,8 @@ import configPromise from '@payload-config'
 import { getPayload } from 'payload'
 import { LoginForm } from '@/components/forms/LoginForm'
 import { redirect } from 'next/navigation'
+import { mergeOpenGraph } from '@/utilities/mergeOpenGraph'
+import { getServerSideURL } from '@/utilities/getURL'
 
 export default async function Login() {
   const headers = await getHeaders()
@@ -20,14 +21,13 @@ export default async function Login() {
   }
 
   return (
-    <div className="container">
-      <div className="max-w-xl mx-auto my-12">
+    <div className="bg-paper pt-32 pb-24">
+      <div className="container max-w-xl">
         <RenderParams />
-
-        <h1 className="mb-4 text-[1.8rem]">Log in</h1>
-        <p className="mb-8">
-          {`This is where your customers will login to manage their account, review their order history, and more. To manage all users, `}
-          <Link href="/admin/collections/users">login to the admin dashboard</Link>.
+        <p className="font-sans text-xs tracking-[0.18em] text-bronze uppercase">Account</p>
+        <h1 className="mt-2 mb-4 font-display text-[40px] leading-12 text-ink">Log in</h1>
+        <p className="mb-10 max-w-md font-sans text-base leading-7 text-muted-foreground">
+          Sign in to review orders and manage your saved addresses.
         </p>
         <LoginForm />
       </div>
@@ -36,10 +36,13 @@ export default async function Login() {
 }
 
 export const metadata: Metadata = {
-  description: 'Login or create an account to get started.',
-  openGraph: {
-    title: 'Login',
-    url: '/login',
+  alternates: {
+    canonical: `${getServerSideURL()}/login`,
   },
-  title: 'Login',
+  description: 'Sign in to your ELLA\'FÉ account.',
+  openGraph: mergeOpenGraph({
+    title: 'Log in',
+    url: `${getServerSideURL()}/login`,
+  }),
+  title: 'Log in',
 }

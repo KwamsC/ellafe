@@ -4,15 +4,17 @@ import { RenderBlocks } from '@/blocks/RenderBlocks'
 import { ProductGridItem } from '@/components/ProductGridItem'
 import { Gallery } from '@/components/product/Gallery'
 import { ProductDescription } from '@/components/product/ProductDescription'
+import { ProductDetails } from '@/components/product/ProductDetails'
+import { lexicalPlainText } from '@/utilities/lexicalPlainText'
+import { getServerSideURL } from '@/utilities/getURL'
 import configPromise from '@payload-config'
 import { getPayload } from 'payload'
 import { draftMode } from 'next/headers'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import React, { Suspense } from 'react'
-import { Button } from '@/components/ui/button'
-import { ChevronLeftIcon } from 'lucide-react'
 import { Metadata } from 'next'
+import { mergeOpenGraph } from '@/utilities/mergeOpenGraph'
 
 type Args = {
   params: Promise<{
@@ -32,21 +34,28 @@ export async function generateMetadata({ params }: Args): Promise<Metadata> {
   const canIndex = product._status === 'published'
 
   const seoImage = metaImage || (gallery.length ? (gallery[0]?.image as Media) : undefined)
+  const canonical = `${getServerSideURL()}/products/${product.slug}`
 
   return {
-    description: product.meta?.description || '',
-    openGraph: seoImage?.url
-      ? {
-          images: [
+    alternates: {
+      canonical,
+    },
+    description: product.meta?.description || lexicalPlainText(product.description),
+    openGraph: mergeOpenGraph({
+      description: product.meta?.description || lexicalPlainText(product.description),
+      images: seoImage?.url
+        ? [
             {
               alt: seoImage?.alt,
               height: seoImage.height!,
               url: seoImage?.url,
               width: seoImage.width!,
             },
-          ],
-        }
-      : null,
+          ]
+        : undefined,
+      title: product.meta?.title || product.title,
+      url: canonical,
+    }),
     robots: {
       follow: canIndex,
       googleBot: {
@@ -92,17 +101,27 @@ export default async function ProductPage({ params }: Args) {
     }, price)
   }
 
+  const toAbsoluteUrl = (url?: string | null) => {
+    if (!url) return undefined
+    return url.startsWith('http') ? url : `${getServerSideURL()}${url}`
+  }
+
+  const galleryImages = gallery
+    .map((item) => (typeof item.image === 'object' ? toAbsoluteUrl(item.image.url) : undefined))
+    .filter(Boolean)
+
   const productJsonLd = {
     name: product.title,
     '@context': 'https://schema.org',
     '@type': 'Product',
-    description: product.description,
-    image: metaImage?.url,
+    description: lexicalPlainText(product.description),
+    image: galleryImages.length ? galleryImages : toAbsoluteUrl(metaImage?.url),
     offers: {
-      '@type': 'AggregateOffer',
+      '@type': product.enableVariants ? 'AggregateOffer' : 'Offer',
       availability: hasStock ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock',
-      price: price,
+      price: typeof price === 'number' ? (price / 100).toFixed(2) : undefined,
       priceCurrency: 'EUR',
+      url: `${getServerSideURL()}/products/${product.slug}`,
     },
   }
 
@@ -117,39 +136,43 @@ export default async function ProductPage({ params }: Args) {
         }}
         type="application/ld+json"
       />
-      <div className="container pt-8 pb-8">
-        <Button asChild variant="ghost" className="mb-4">
-          <Link href="/shop">
-            <ChevronLeftIcon />
-            All products
+      <div className="bg-paper pt-32 pb-16">
+        <div className="container">
+          <Link
+            className="mb-8 inline-flex font-sans text-sm text-muted-foreground transition-colors hover:text-ink"
+            href="/shop"
+          >
+            Back to the collection
           </Link>
-        </Button>
-        <div className="grid items-start gap-8 bg-white lg:grid-cols-2" data-theme="light">
-          <div className="h-full w-full">
-            <Suspense
-              fallback={
-                <div className="relative aspect-square h-full max-h-[550px] w-full overflow-hidden" />
-              }
-            >
-              {Boolean(gallery?.length) && <Gallery gallery={gallery} />}
-            </Suspense>
+          <div className="grid items-start gap-12 lg:grid-cols-12 lg:gap-16">
+            <div className="lg:col-span-7">
+              <Suspense
+                fallback={<div className="relative aspect-4/5 w-full overflow-hidden bg-linen" />}
+              >
+                {Boolean(gallery?.length) && <Gallery gallery={gallery} />}
+              </Suspense>
+            </div>
+
+            <div className="lg:sticky lg:top-28 lg:col-span-5">
+              <Suspense fallback={null}>
+                <ProductDescription product={product} />
+              </Suspense>
+            </div>
           </div>
 
-          <div className="p-6 lg:py-8 lg:pr-8">
-            <ProductDescription product={product} />
+          <div className="mt-16 max-w-3xl">
+            <ProductDetails product={product} />
           </div>
         </div>
       </div>
 
-      {product.layout?.length ? <RenderBlocks blocks={product.layout} /> : <></>}
+      {product.layout?.length ? <RenderBlocks blocks={product.layout} /> : null}
 
       {relatedProducts.length ? (
-        <div className="container">
+        <div className="container pb-24">
           <RelatedProducts products={relatedProducts as Product[]} />
         </div>
-      ) : (
-        <></>
-      )}
+      ) : null}
     </React.Fragment>
   )
 }
@@ -159,8 +182,8 @@ function RelatedProducts({ products }: { products: Product[] }) {
 
   return (
     <div className="py-8">
-      <h2 className="mb-6 font-display text-[32px] leading-10 text-ink">Related products</h2>
-      <ul className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
+      <h2 className="mb-10 font-display text-[32px] leading-10 text-ink">You may also like</h2>
+      <ul className="grid grid-cols-1 gap-10 sm:grid-cols-2 lg:grid-cols-3">
         {products.map((product) => (
           <li key={product.id}>
             <ProductGridItem product={product} />

@@ -7,8 +7,10 @@ import { LogoutPage } from './LogoutPage'
 
 export default async function Logout() {
   return (
-    <div className="container max-w-lg my-16">
-      <LogoutPage />
+    <div className="bg-paper pt-32 pb-24">
+      <div className="container max-w-xl">
+        <LogoutPage />
+      </div>
     </div>
   )
 }
@@ -19,5 +21,9 @@ export const metadata: Metadata = {
     title: 'Logout',
     url: '/logout',
   }),
+  robots: {
+    follow: false,
+    index: false,
+  },
   title: 'Logout',
 }

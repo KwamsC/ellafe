@@ -2,11 +2,13 @@ import React, { Fragment } from 'react'
 
 import type { Props } from './types'
 
+import { cn } from '@/utilities/ui'
+
 import { ImageMedia } from './ImageMedia'
 import { VideoMedia } from './VideoMedia'
 
 export const Media: React.FC<Props> = (props) => {
-  const { className, htmlElement = 'div', resource } = props
+  const { className, fill, htmlElement = 'div', resource } = props
 
   const isVideo = typeof resource === 'object' && resource?.mimeType?.includes('video')
   const Tag = htmlElement || Fragment
@@ -15,7 +17,7 @@ export const Media: React.FC<Props> = (props) => {
     <Tag
       {...(htmlElement !== null
         ? {
-            className,
+            className: cn(fill && 'relative block h-full w-full', className),
           }
         : {})}
     >

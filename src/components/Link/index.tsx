@@ -4,6 +4,7 @@ import Link from 'next/link'
 import React from 'react'
 
 import type { Page } from '@/payload-types'
+import { normalizeHref } from '@/utilities/normalizeHref'
 
 type CMSLinkType = {
   appearance?: 'inline' | ButtonProps['variant']
@@ -35,10 +36,12 @@ export const CMSLink: React.FC<CMSLinkType> = (props) => {
 
   const href =
     type === 'reference' && typeof reference?.value === 'object' && reference.value.slug
-      ? `${reference?.relationTo !== 'pages' ? `/${reference?.relationTo}` : ''}/${
-          reference.value.slug
-        }`
-      : url
+      ? reference.relationTo === 'pages' && reference.value.slug === 'home'
+        ? '/'
+        : `${reference?.relationTo !== 'pages' ? `/${reference?.relationTo}` : ''}/${
+            reference.value.slug
+          }`
+      : normalizeHref(url)
 
   if (!href) return null
 

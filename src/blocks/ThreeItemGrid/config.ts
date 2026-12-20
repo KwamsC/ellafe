@@ -55,11 +55,12 @@ export const ThreeItemGrid: Block = {
       type: 'relationship',
       admin: {
         isSortable: true,
+        description: 'Show one to three products. A single product uses a featured layout.',
       },
       hasMany: true,
       label: 'Products to show',
       maxRows: 3,
-      minRows: 3,
+      minRows: 1,
       relationTo: 'products',
     },
   ],

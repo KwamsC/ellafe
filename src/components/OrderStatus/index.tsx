@@ -10,11 +10,11 @@ export const OrderStatus: React.FC<Props> = ({ status, className }) => {
   return (
     <div
       className={cn(
-        'text-xs tracking-widest font-mono uppercase py-0 px-2 rounded w-fit',
+        'w-fit font-sans text-xs tracking-[0.12em] text-muted-foreground uppercase',
         className,
         {
-          'bg-primary/10': status === 'processing',
-          'bg-success': status === 'completed',
+          'text-espresso': status === 'processing',
+          'text-success': status === 'completed',
         },
       )}
     >

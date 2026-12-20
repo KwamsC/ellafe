@@ -1,5 +1,5 @@
 'use client'
-import React, { useCallback } from 'react'
+import React, { useCallback, useId } from 'react'
 import { useForm } from 'react-hook-form'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -36,12 +36,19 @@ type AddressFormValues = {
 
 type Props = {
   addressID?: Config['db']['defaultIDType']
-  initialData?: Omit<Address, 'country' | 'id' | 'updatedAt' | 'createdAt'> & { country?: string }
+  initialData?: Partial<Omit<Address, 'country' | 'id' | 'updatedAt' | 'createdAt'>> & {
+    country?: string
+  }
   callback?: (data: Partial<Address>) => void
   /**
    * If true, the form will not submit to the API.
    */
   skipSubmission?: boolean
+  idPrefix?: string
+  submitLabel?: string
+  showTitle?: boolean
+  defaultCountry?: string
+  disabled?: boolean
 }
 
 export const AddressForm: React.FC<Props> = ({
@@ -49,14 +56,27 @@ export const AddressForm: React.FC<Props> = ({
   initialData,
   callback,
   skipSubmission,
+  idPrefix,
+  submitLabel = 'Save address',
+  showTitle = true,
+  defaultCountry,
+  disabled,
 }) => {
+  const generatedID = useId()
+  const prefix = idPrefix || generatedID
+  const fieldID = (name: string) => `${prefix}-${name}`
+  const errorID = (name: string) => `${prefix}-${name}-error`
+
   const {
     register,
     handleSubmit,
-    formState: { errors },
+    formState: { errors, isSubmitting },
     setValue,
   } = useForm<AddressFormValues>({
-    defaultValues: initialData,
+    defaultValues: {
+      country: defaultCountry,
+      ...initialData,
+    },
   })
 
   const { createAddress, updateAddress } = useAddresses()
@@ -81,109 +101,163 @@ export const AddressForm: React.FC<Props> = ({
   )
 
   return (
-    <form onSubmit={handleSubmit(onSubmit)}>
-      <div className="flex flex-col gap-4 mb-8">
+    <form noValidate onSubmit={handleSubmit(onSubmit)}>
+      <fieldset className="flex flex-col gap-4 mb-8" disabled={disabled || isSubmitting}>
+        <legend className="sr-only">Address details</legend>
+        <p className="font-sans text-sm text-muted-foreground">Required fields are marked with *</p>
+
+        {showTitle ? (
+          <div className="flex flex-col md:flex-row gap-4">
+            <FormItem className="md:w-36">
+              <Label htmlFor={fieldID('title')}>Title</Label>
+
+              <Select
+                {...register('title')}
+                onValueChange={(value) => {
+                  setValue('title', value, { shouldValidate: true })
+                }}
+                defaultValue={initialData?.title || ''}
+              >
+                <SelectTrigger id={fieldID('title')}>
+                  <SelectValue placeholder="Title" />
+                </SelectTrigger>
+                <SelectContent>
+                  {titles.map((title) => (
+                    <SelectItem key={title} value={title}>
+                      {title}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              {errors.title && <FormError id={errorID('title')} message={errors.title.message} />}
+            </FormItem>
+          </div>
+        ) : null}
+
         <div className="flex flex-col md:flex-row gap-4">
-          <FormItem className="shrink">
-            <Label htmlFor="title">Title</Label>
-
-            <Select
-              {...register('title')}
-              onValueChange={(value) => {
-                setValue('title', value, { shouldValidate: true })
-              }}
-              defaultValue={initialData?.title || ''}
-            >
-              <SelectTrigger id="title">
-                <SelectValue placeholder="Title" />
-              </SelectTrigger>
-              <SelectContent>
-                {titles.map((title) => (
-                  <SelectItem key={title} value={title}>
-                    {title}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-            {errors.title && <FormError message={errors.title.message} />}
-          </FormItem>
-
-          <FormItem>
-            <Label htmlFor="firstName">First name*</Label>
+          <FormItem className="grow">
+            <Label htmlFor={fieldID('firstName')}>
+              First name<span aria-hidden="true">*</span>
+              <span className="sr-only"> required</span>
+            </Label>
             <Input
-              id="firstName"
+              id={fieldID('firstName')}
               autoComplete="given-name"
+              aria-invalid={Boolean(errors.firstName)}
+              aria-describedby={errors.firstName ? errorID('firstName') : undefined}
+              aria-required="true"
               {...register('firstName', { required: 'First name is required.' })}
             />
-            {errors.firstName && <FormError message={errors.firstName.message} />}
+            {errors.firstName && (
+              <FormError id={errorID('firstName')} message={errors.firstName.message} />
+            )}
           </FormItem>
 
-          <FormItem>
-            <Label htmlFor="lastName">Last name*</Label>
+          <FormItem className="grow">
+            <Label htmlFor={fieldID('lastName')}>
+              Last name<span aria-hidden="true">*</span>
+              <span className="sr-only"> required</span>
+            </Label>
             <Input
               autoComplete="family-name"
-              id="lastName"
+              id={fieldID('lastName')}
+              aria-invalid={Boolean(errors.lastName)}
+              aria-describedby={errors.lastName ? errorID('lastName') : undefined}
+              aria-required="true"
               {...register('lastName', { required: 'Last name is required.' })}
             />
-            {errors.lastName && <FormError message={errors.lastName.message} />}
+            {errors.lastName && (
+              <FormError id={errorID('lastName')} message={errors.lastName.message} />
+            )}
           </FormItem>
         </div>
 
         <FormItem>
-          <Label htmlFor="phone">Phone</Label>
-          <Input type="tel" id="phone" autoComplete="mobile tel" {...register('phone')} />
-          {errors.phone && <FormError message={errors.phone.message} />}
-        </FormItem>
-
-        <FormItem>
-          <Label htmlFor="company">Company</Label>
-          <Input id="company" autoComplete="organization" {...register('company')} />
-          {errors.company && <FormError message={errors.company.message} />}
-        </FormItem>
-
-        <FormItem>
-          <Label htmlFor="addressLine1">Address line 1*</Label>
+          <Label htmlFor={fieldID('company')}>Company (optional)</Label>
           <Input
-            id="addressLine1"
+            id={fieldID('company')}
+            autoComplete="organization"
+            {...register('company')}
+          />
+        </FormItem>
+
+        <FormItem>
+          <Label htmlFor={fieldID('addressLine1')}>
+            Address<span aria-hidden="true">*</span>
+            <span className="sr-only"> required</span>
+          </Label>
+          <Input
+            id={fieldID('addressLine1')}
             autoComplete="address-line1"
-            {...register('addressLine1', { required: 'Address line 1 is required.' })}
+            aria-invalid={Boolean(errors.addressLine1)}
+            aria-describedby={errors.addressLine1 ? errorID('addressLine1') : undefined}
+            aria-required="true"
+            {...register('addressLine1', { required: 'Address is required.' })}
           />
-          {errors.addressLine1 && <FormError message={errors.addressLine1.message} />}
+          {errors.addressLine1 && (
+            <FormError id={errorID('addressLine1')} message={errors.addressLine1.message} />
+          )}
         </FormItem>
 
         <FormItem>
-          <Label htmlFor="addressLine2">Address line 2</Label>
-          <Input id="addressLine2" autoComplete="address-line2" {...register('addressLine2')} />
-          {errors.addressLine2 && <FormError message={errors.addressLine2.message} />}
-        </FormItem>
-
-        <FormItem>
-          <Label htmlFor="city">City*</Label>
+          <Label htmlFor={fieldID('addressLine2')}>Apartment, suite, etc. (optional)</Label>
           <Input
-            id="city"
-            autoComplete="address-level2"
-            {...register('city', { required: 'City is required.' })}
+            id={fieldID('addressLine2')}
+            autoComplete="address-line2"
+            {...register('addressLine2')}
           />
-          {errors.city && <FormError message={errors.city.message} />}
         </FormItem>
 
-        <FormItem>
-          <Label htmlFor="state">State</Label>
-          <Input id="state" autoComplete="address-level1" {...register('state')} />
-          {errors.state && <FormError message={errors.state.message} />}
-        </FormItem>
+        <div className="flex flex-col gap-4 md:flex-row">
+          <FormItem className="md:w-40">
+            <Label htmlFor={fieldID('postalCode')}>
+              Postal code<span aria-hidden="true">*</span>
+              <span className="sr-only"> required</span>
+            </Label>
+            <Input
+              autoComplete="postal-code"
+              id={fieldID('postalCode')}
+              aria-invalid={Boolean(errors.postalCode)}
+              aria-describedby={errors.postalCode ? errorID('postalCode') : undefined}
+              aria-required="true"
+              {...register('postalCode', { required: 'Postal code is required.' })}
+            />
+            {errors.postalCode && (
+              <FormError id={errorID('postalCode')} message={errors.postalCode.message} />
+            )}
+          </FormItem>
+
+          <FormItem className="grow">
+            <Label htmlFor={fieldID('city')}>
+              City<span aria-hidden="true">*</span>
+              <span className="sr-only"> required</span>
+            </Label>
+            <Input
+              id={fieldID('city')}
+              autoComplete="address-level2"
+              aria-invalid={Boolean(errors.city)}
+              aria-describedby={errors.city ? errorID('city') : undefined}
+              aria-required="true"
+              {...register('city', { required: 'City is required.' })}
+            />
+            {errors.city && <FormError id={errorID('city')} message={errors.city.message} />}
+          </FormItem>
+        </div>
 
         <FormItem>
-          <Label htmlFor="postalCode">Zip Code*</Label>
+          <Label htmlFor={fieldID('state')}>Province / state (optional)</Label>
           <Input
-            id="postalCode"
-            {...register('postalCode', { required: 'Postal code is required.' })}
+            id={fieldID('state')}
+            autoComplete="address-level1"
+            {...register('state')}
           />
-          {errors.postalCode && <FormError message={errors.postalCode.message} />}
         </FormItem>
 
         <FormItem>
-          <Label htmlFor="country">Country*</Label>
+          <Label htmlFor={fieldID('country')}>
+            Country<span aria-hidden="true">*</span>
+            <span className="sr-only"> required</span>
+          </Label>
 
           <Select
             {...register('country', {
@@ -193,9 +267,15 @@ export const AddressForm: React.FC<Props> = ({
               setValue('country', value, { shouldValidate: true })
             }}
             required
-            defaultValue={initialData?.country || ''}
+            defaultValue={initialData?.country || defaultCountry || ''}
           >
-            <SelectTrigger id="country" className="w-full">
+            <SelectTrigger
+              aria-describedby={errors.country ? errorID('country') : undefined}
+              aria-invalid={Boolean(errors.country)}
+              aria-required="true"
+              className="w-full"
+              id={fieldID('country')}
+            >
               <SelectValue placeholder="Country" />
             </SelectTrigger>
             <SelectContent>
@@ -216,11 +296,24 @@ export const AddressForm: React.FC<Props> = ({
               })}
             </SelectContent>
           </Select>
-          {errors.country && <FormError message={errors.country.message} />}
+          {errors.country && <FormError id={errorID('country')} message={errors.country.message} />}
         </FormItem>
-      </div>
 
-      <Button type="submit">Submit</Button>
+        <FormItem>
+          <Label htmlFor={fieldID('phone')}>Phone (optional)</Label>
+          <Input
+            type="tel"
+            id={fieldID('phone')}
+            autoComplete="tel"
+            inputMode="tel"
+            {...register('phone')}
+          />
+        </FormItem>
+      </fieldset>
+
+      <Button disabled={disabled || isSubmitting} type="submit">
+        {isSubmitting ? 'Saving…' : submitLabel}
+      </Button>
     </form>
   )
 }

@@ -1,105 +1,110 @@
 'use client'
 
+import { AddressForm } from '@/components/forms/AddressForm'
 import { AddressItem } from '@/components/addresses/AddressItem'
-import { CreateAddressModal } from '@/components/addresses/CreateAddressModal'
 import { Button } from '@/components/ui/button'
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from '@/components/ui/dialog'
 import { Address } from '@/payload-types'
 import { useAddresses } from '@payloadcms/plugin-ecommerce/client/react'
-import { useState } from 'react'
+import React, { useState } from 'react'
 
 type Props = {
-  selectedAddress?: Address
+  selectedAddress?: Partial<Address>
   setAddress: React.Dispatch<React.SetStateAction<Partial<Address> | undefined>>
   heading?: string
   description?: string
-  setSubmit?: React.Dispatch<React.SetStateAction<() => void | Promise<void>>>
+  disabled?: boolean
+  idPrefix?: string
 }
 
 export const CheckoutAddresses: React.FC<Props> = ({
+  selectedAddress,
   setAddress,
-  heading = 'Addresses',
-  description = 'Please select or add your shipping and billing addresses.',
+  heading = 'Saved addresses',
+  description = 'Choose a delivery address, or add a new one.',
+  disabled,
+  idPrefix = 'saved-address',
 }) => {
   const { addresses } = useAddresses()
+  const [showForm, setShowForm] = useState(false)
 
   if (!addresses || addresses.length === 0) {
     return (
-      <div>
-        <p>No addresses found. Please add an address.</p>
-
-        <CreateAddressModal />
-      </div>
+      <AddressForm
+        callback={(address) => {
+          setAddress(address)
+        }}
+        defaultCountry="NL"
+        disabled={disabled}
+        idPrefix={idPrefix}
+        showTitle={false}
+        submitLabel="Use this address"
+      />
     )
   }
 
   return (
-    <div className="flex flex-col gap-8">
+    <div className="flex flex-col gap-6">
       <div>
-        <h3 className="text-xl font-medium mb-2">{heading}</h3>
-        <p className="text-muted-foreground">{description}</p>
+        <h3 className="font-display text-2xl leading-8 text-ink">{heading}</h3>
+        <p className="mt-2 font-sans text-sm text-muted-foreground">{description}</p>
       </div>
-      <AddressesModal setAddress={setAddress} />
-    </div>
-  )
-}
 
-const AddressesModal: React.FC<Props> = ({ setAddress }) => {
-  const [open, setOpen] = useState(false)
-  const handleOpenChange = (state: boolean) => {
-    setOpen(state)
-  }
+      <fieldset className="flex flex-col gap-3" disabled={disabled}>
+        <legend className="sr-only">{heading}</legend>
+        {addresses.map((address) => {
+          const selected = selectedAddress?.id === address.id
+          const inputID = `${idPrefix}-${address.id}`
 
-  const closeModal = () => {
-    setOpen(false)
-  }
-  const { addresses } = useAddresses()
+          return (
+            <label
+              className={`flex cursor-pointer gap-4 border p-4 transition-colors ${
+                selected ? 'border-espresso bg-linen' : 'border-subtle bg-paper hover:border-bronze'
+              }`}
+              htmlFor={inputID}
+              key={address.id}
+            >
+              <input
+                checked={selected}
+                className="mt-1 size-4 accent-espresso"
+                id={inputID}
+                name={idPrefix}
+                onChange={() => setAddress(address)}
+                type="radio"
+              />
+              <AddressItem address={address} hideActions />
+            </label>
+          )
+        })}
+      </fieldset>
 
-  if (!addresses || addresses.length === 0) {
-    return <p>No addresses found. Please add an address.</p>
-  }
-
-  return (
-    <Dialog open={open} onOpenChange={handleOpenChange}>
-      <DialogTrigger asChild>
-        <Button variant={'outline'}>{'Select an address'}</Button>
-      </DialogTrigger>
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle>{'Select an address'}</DialogTitle>
-        </DialogHeader>
-
-        <div className="flex flex-col gap-12">
-          <ul className="flex flex-col gap-8">
-            {addresses.map((address) => (
-              <li key={address.id} className="border-b pb-8 last:border-none">
-                <AddressItem
-                  address={address}
-                  beforeActions={
-                    <Button
-                      onClick={(e) => {
-                        e.preventDefault()
-                        setAddress(address)
-                        closeModal()
-                      }}
-                    >
-                      Select
-                    </Button>
-                  }
-                />
-              </li>
-            ))}
-          </ul>
-
-          <CreateAddressModal />
+      {showForm ? (
+        <div className="border border-subtle p-4 md:p-6">
+          <AddressForm
+            callback={(address) => {
+              setAddress(address)
+              setShowForm(false)
+            }}
+            defaultCountry="NL"
+            disabled={disabled}
+            idPrefix={`${idPrefix}-new`}
+            showTitle={false}
+            submitLabel="Save and use this address"
+          />
+          <Button
+            className="mt-4"
+            disabled={disabled}
+            onClick={() => setShowForm(false)}
+            type="button"
+            variant="ghost"
+          >
+            Cancel
+          </Button>
         </div>
-      </DialogContent>
-    </Dialog>
+      ) : (
+        <Button disabled={disabled} onClick={() => setShowForm(true)} type="button" variant="outline">
+          Add a new address
+        </Button>
+      )}
+    </div>
   )
 }

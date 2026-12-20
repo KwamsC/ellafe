@@ -5,6 +5,7 @@ import React from 'react'
 import { currencies } from '@/lib/currencies'
 
 import { AuthProvider } from './Auth'
+import { CartUIProvider } from './CartUI'
 import { HeaderThemeProvider } from './HeaderTheme'
 import { SonnerProvider } from './Sonner'
 import { ThemeProvider } from './Theme'
@@ -17,6 +18,7 @@ export const Providers: React.FC<{
       <AuthProvider>
         <HeaderThemeProvider>
           <SonnerProvider />
+          <CartUIProvider>
           <EcommerceProvider
             currenciesConfig={currencies}
             enableVariants={true}
@@ -45,6 +47,7 @@ export const Providers: React.FC<{
           >
             {children}
           </EcommerceProvider>
+          </CartUIProvider>
         </HeaderThemeProvider>
       </AuthProvider>
     </ThemeProvider>

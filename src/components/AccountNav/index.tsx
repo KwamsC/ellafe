@@ -1,6 +1,5 @@
 'use client'
 
-import { Button } from '@/components/ui/button'
 import clsx from 'clsx'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
@@ -12,59 +11,38 @@ type Props = {
 export const AccountNav: React.FC<Props> = ({ className }) => {
   const pathname = usePathname()
 
+  const linkClass = (active: boolean) =>
+    clsx(
+      'font-sans text-sm leading-6 transition-colors hover:text-ink',
+      active ? 'text-ink' : 'text-muted-foreground',
+    )
+
   return (
-    <div className={clsx(className)}>
-      <ul className="flex flex-col gap-2">
+    <nav aria-label="Account" className={clsx(className)}>
+      <ul className="flex flex-col gap-3">
         <li>
-          <Button asChild variant="link">
-            <Link
-              href="/account"
-              className={clsx('text-primary/50 hover:text-primary hover:no-underline', {
-                'text-primary': pathname === '/account',
-              })}
-            >
-              Account settings
-            </Link>
-          </Button>
+          <Link className={linkClass(pathname === '/account')} href="/account">
+            Account settings
+          </Link>
         </li>
-
         <li>
-          <Button asChild variant="link">
-            <Link
-              href="/account/addresses"
-              className={clsx('text-primary/50 hover:text-primary hover:no-underline', {
-                'text-primary': pathname === '/account/addresses',
-              })}
-            >
-              Addresses
-            </Link>
-          </Button>
+          <Link className={linkClass(pathname === '/account/addresses')} href="/account/addresses">
+            Addresses
+          </Link>
         </li>
-
         <li>
-          <Button
-            asChild
-            variant="link"
-            className={clsx('text-primary/50 hover:text-primary hover:no-underline', {
-              'text-primary': pathname === '/orders' || pathname.includes('/orders'),
-            })}
+          <Link
+            className={linkClass(pathname === '/orders' || pathname.includes('/orders'))}
+            href="/orders"
           >
-            <Link href="/orders">Orders</Link>
-          </Button>
+            Orders
+          </Link>
         </li>
       </ul>
 
-      <hr className="w-full border-white/5" />
-
-      <Button
-        asChild
-        variant="link"
-        className={clsx('text-primary/50 hover:text-primary hover:no-underline', {
-          'text-primary': pathname === '/logout',
-        })}
-      >
-        <Link href="/logout">Log out</Link>
-      </Button>
-    </div>
+      <Link className={clsx('mt-6', linkClass(pathname === '/logout'))} href="/logout">
+        Log out
+      </Link>
+    </nav>
   )
 }

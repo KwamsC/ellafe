@@ -1,0 +1,85 @@
+import type { CollectionAfterChangeHook, Payload } from 'payload'
+
+import { customerOrderConfirmation, shopOrderNotification } from '@/emails/orders'
+import type { Order } from '@/payload-types'
+
+async function sendCustomerEmail(payload: Payload, order: Order): Promise<void> {
+  if (!order.customerEmail) {
+    payload.logger.error({
+      msg: `Order ${order.id} has no customer email, so no confirmation was sent`,
+    })
+    return
+  }
+
+  const { html, subject } = customerOrderConfirmation(order)
+
+  await payload.sendEmail({
+    html,
+    subject,
+    to: order.customerEmail,
+  })
+}
+
+async function sendShopEmail(payload: Payload, order: Order): Promise<void> {
+  const to = process.env.ORDER_NOTIFICATION_EMAIL
+
+  if (!to) {
+    payload.logger.error({
+      msg: `ORDER_NOTIFICATION_EMAIL is not set, so the shop was not notified about order ${order.id}`,
+    })
+    return
+  }
+
+  const { html, subject } = shopOrderNotification(order)
+
+  await payload.sendEmail({
+    html,
+    subject,
+    to,
+  })
+}
+
+export const sendOrderConfirmationEmails: CollectionAfterChangeHook<Order> = async ({
+  doc,
+  previousDoc,
+  req,
+}) => {
+  if (req.context.skipOrderEmails) return doc
+  if (doc.status !== 'processing') return doc
+  if (previousDoc?.status === 'processing') return doc
+
+  try {
+    const order = await req.payload.findByID({
+      collection: 'orders',
+      id: doc.id,
+      depth: 2,
+      overrideAccess: true,
+      req,
+    })
+
+    try {
+      await sendCustomerEmail(req.payload, order)
+    } catch (err) {
+      req.payload.logger.error({
+        err,
+        msg: `Failed to send the customer confirmation for order ${doc.id}`,
+      })
+    }
+
+    try {
+      await sendShopEmail(req.payload, order)
+    } catch (err) {
+      req.payload.logger.error({
+        err,
+        msg: `Failed to send the shop notification for order ${doc.id}`,
+      })
+    }
+  } catch (err) {
+    req.payload.logger.error({
+      err,
+      msg: `Failed to send confirmation emails for order ${doc.id}`,
+    })
+  }
+
+  return doc
+}

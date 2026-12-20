@@ -6,6 +6,8 @@ import { adminOrSelf } from '@/access/adminOrSelf'
 import { checkRole } from '@/access/utilities'
 import { publicAccess } from '@/access/publicAccess'
 
+import { forgotPasswordHTML, forgotPasswordSubject } from '@/emails/forgotPassword'
+
 import { ensureFirstUserIsAdmin } from './Users/hooks/ensureFirstUserIsAdmin'
 
 export const Users: CollectionConfig = {
@@ -24,6 +26,10 @@ export const Users: CollectionConfig = {
     useAsTitle: 'name',
   },
   auth: {
+    forgotPassword: {
+      generateEmailHTML: ({ token }) => forgotPasswordHTML(token || ''),
+      generateEmailSubject: () => forgotPasswordSubject(),
+    },
     tokenExpiration: 1209600,
   },
   fields: [

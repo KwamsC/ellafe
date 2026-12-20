@@ -48,28 +48,25 @@ export default async function AccountPage() {
 
   return (
     <>
-      <div className="border p-8 rounded-lg bg-primary-foreground">
-        <h1 className="text-3xl font-medium mb-8">Account settings</h1>
+      <div>
+        <p className="font-sans text-xs tracking-[0.18em] text-bronze uppercase">Account</p>
+        <h1 className="mt-2 mb-8 font-display text-[40px] leading-12 text-ink">Account settings</h1>
         <AccountForm />
       </div>
 
-      <div className=" border p-8 rounded-lg bg-primary-foreground">
-        <h2 className="text-3xl font-medium mb-8">Recent Orders</h2>
-
-        <div className="prose dark:prose-invert mb-8">
-          <p>
-            These are the most recent orders you have placed. Each order is associated with an
-            payment. As you place more orders, they will appear in your orders list.
-          </p>
-        </div>
+      <div>
+        <h2 className="mb-4 font-display text-[32px] leading-10 text-ink">Recent orders</h2>
+        <p className="mb-8 max-w-xl font-sans text-base leading-7 text-muted-foreground">
+          Your latest purchases will appear here.
+        </p>
 
         {(!orders || !Array.isArray(orders) || orders?.length === 0) && (
-          <p className="mb-8">You have no orders.</p>
+          <p className="mb-8 font-sans text-base text-muted-foreground">You have no orders yet.</p>
         )}
 
         {orders && orders.length > 0 && (
-          <ul className="flex flex-col gap-6 mb-8">
-            {orders?.map((order, index) => (
+          <ul className="mb-8 flex flex-col gap-6">
+            {orders?.map((order) => (
               <li key={order.id}>
                 <OrderItem order={order} />
               </li>
@@ -77,7 +74,7 @@ export default async function AccountPage() {
           </ul>
         )}
 
-        <Button asChild variant="default">
+        <Button asChild variant="outline">
           <Link href="/orders">View all orders</Link>
         </Button>
       </div>
@@ -86,10 +83,14 @@ export default async function AccountPage() {
 }
 
 export const metadata: Metadata = {
-  description: 'Create an account or log in to your existing account.',
+  description: 'Manage your ELLA\'FÉ account.',
   openGraph: mergeOpenGraph({
     title: 'Account',
     url: '/account',
   }),
+  robots: {
+    follow: false,
+    index: false,
+  },
   title: 'Account',
 }

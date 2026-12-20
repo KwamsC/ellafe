@@ -1,55 +1,32 @@
-import React from "react";
+import React from 'react'
 
-import type { BenefitsStripBlock as BenefitsStripBlockProps } from "@/payload-types";
+import type { BenefitsStripBlock as BenefitsStripBlockProps } from '@/payload-types'
 
-const icons = {
-  diamond: "/benefits-strip/diamond.svg",
-  gift: "/benefits-strip/gift.svg",
-  handbag: "/benefits-strip/handbag.svg",
-  shield: "/benefits-strip/shield-check.svg",
-} as const;
-
-const columnClass = {
-  1: "sm:grid-cols-1",
-  2: "sm:grid-cols-2",
-  3: "sm:grid-cols-2 lg:grid-cols-3",
-  4: "sm:grid-cols-2 lg:grid-cols-4",
-} as const;
-
-export const BenefitsStripBlock: React.FC<BenefitsStripBlockProps> = ({
-  benefits,
-}) => {
+export const BenefitsStripBlock: React.FC<BenefitsStripBlockProps> = ({ benefits }) => {
   const items =
-    benefits?.filter((benefit) => benefit.heading && benefit.description) ?? [];
+    benefits?.filter((benefit) => benefit.heading && benefit.description) ?? []
 
-  if (!items.length) return null;
-
-  const columns =
-    columnClass[Math.min(items.length, 4) as keyof typeof columnClass];
+  if (!items.length) return null
 
   return (
-    <section className="bg-paper py-16" data-theme="light">
-      <div className="mx-auto flex w-full max-w-7xl flex-col gap-3.25 px-6 py-5 md:px-12">
-        <ul className={`grid grid-cols-1 gap-6 ${columns}`}>
-          {items.map((benefit) => (
-            <li
-              className="flex flex-col items-center gap-2.5 text-center"
-              key={benefit.id ?? benefit.heading}
-            >
-              <img alt="" height={32} src={icons[benefit.icon]} width={32} />
-              <div className="flex flex-col gap-1.5">
-                <p className="font-sans text-xs font-medium leading-4.5 tracking-[1.2px] text-espresso uppercase">
-                  {benefit.heading}
-                </p>
-                <p className="whitespace-pre-line font-sans text-sm leading-5.5 text-muted-foreground">
-                  {benefit.description}
-                </p>
-              </div>
+    <section className="bg-paper py-20 md:py-28" data-theme="light">
+      <div className="container">
+        <ul className="grid grid-cols-1 gap-12 md:grid-cols-2 md:gap-x-16 md:gap-y-16">
+          {items.map((benefit, index) => (
+            <li className="flex flex-col gap-4 border-t border-subtle pt-6" key={benefit.id ?? benefit.heading}>
+              <p className="font-sans text-xs tracking-[0.18em] text-bronze uppercase">
+                {String(index + 1).padStart(2, '0')}
+              </p>
+              <h2 className="font-display text-[28px] leading-9 text-ink md:text-[32px] md:leading-10">
+                {benefit.heading}
+              </h2>
+              <p className="max-w-md whitespace-pre-line font-sans text-base leading-7 text-muted-foreground">
+                {benefit.description}
+              </p>
             </li>
           ))}
         </ul>
-        {/* <div aria-hidden className="h-px w-full bg-subtle" /> */}
       </div>
     </section>
-  );
-};
+  )
+}

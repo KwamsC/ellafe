@@ -13,7 +13,6 @@ type Props = {
     position?: 'bottom' | 'center'
     title: string
   }
-  /** Arrives as an ID when the query depth did not reach the product's `meta.image`. */
   media?: (number | string | null) | MediaType
 }
 
@@ -25,18 +24,14 @@ export const GridTileImage: React.FC<Props> = ({
 }) => {
   return (
     <div
-      className={clsx(
-        'group relative flex h-full w-full items-center justify-center overflow-hidden rounded-lg border bg-white hover:border-blue-600 dark:bg-black',
-        {
-          'border-2 border-blue-600': active,
-          'border-neutral-200 dark:border-neutral-800': !active,
-        },
-      )}
+      className={clsx('group relative flex h-full w-full items-center justify-center overflow-hidden bg-linen', {
+        'ring-1 ring-espresso': active,
+      })}
     >
       {props.media && typeof props.media === 'object' ? (
         <Media
           className={clsx('relative h-full w-full', {
-            'transition duration-300 ease-in-out group-hover:scale-105': isInteractive,
+            'transition duration-500 ease-out group-hover:scale-[1.03]': isInteractive,
           })}
           fill
           imgClassName="h-full w-full object-cover"

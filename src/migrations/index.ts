@@ -7,6 +7,7 @@ import * as migration_20261111_220317_eur from './20261111_220317_eur';
 import * as migration_20261111_231344_three_item_grid_layout from './20261111_231344_three_item_grid_layout';
 import * as migration_20261112_004200_three_item_grid_text from './20261112_004200_three_item_grid_text';
 import * as migration_20261115_194156_benefits_strip from './20261115_194156_benefits_strip';
+import * as migration_20261219_162610_luxury_storefront from './20261219_162610_luxury_storefront';
 
 export const migrations = [
   {
@@ -52,6 +53,11 @@ export const migrations = [
   {
     up: migration_20261115_194156_benefits_strip.up,
     down: migration_20261115_194156_benefits_strip.down,
-    name: '20261115_194156_benefits_strip'
+    name: '20261115_194156_benefits_strip',
+  },
+  {
+    up: migration_20261219_162610_luxury_storefront.up,
+    down: migration_20261219_162610_luxury_storefront.down,
+    name: '20261219_162610_luxury_storefront'
   },
 ];

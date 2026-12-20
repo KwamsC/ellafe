@@ -76,14 +76,7 @@ export const CreateAccountForm: React.FC = () => {
   )
 
   return (
-    <form className="max-w-lg py-4" onSubmit={handleSubmit(onSubmit)}>
-      <div className="prose dark:prose-invert mb-6">
-        <p>
-          {`This is where new customers can signup and create a new account. To manage all users, `}
-          <Link href="/admin/collections/users">login to the admin dashboard</Link>.
-        </p>
-      </div>
-
+    <form className="max-w-lg" onSubmit={handleSubmit(onSubmit)}>
       <Message error={error} />
 
       <div className="flex flex-col gap-8 mb-8">
@@ -127,15 +120,15 @@ export const CreateAccountForm: React.FC = () => {
         </FormItem>
       </div>
       <Button disabled={loading} type="submit" variant="default">
-        {loading ? 'Processing' : 'Create Account'}
+        {loading ? 'Creating account…' : 'Create account'}
       </Button>
 
-      <div className="prose dark:prose-invert mt-8">
-        <p>
-          {'Already have an account? '}
-          <Link href={`/login${allParams}`}>Login</Link>
-        </p>
-      </div>
+      <p className="mt-8 font-sans text-sm text-muted-foreground">
+        Already have an account?{' '}
+        <Link className="text-ink underline-offset-4 hover:underline" href={`/login${allParams}`}>
+          Log in
+        </Link>
+      </p>
     </form>
   )
 }
