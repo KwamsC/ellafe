@@ -3,6 +3,7 @@
   "version": "1.0.0",
   "description": "Ellafe, A high end hooks and storage website for businesses and individuals",
   "license": "MIT",
+  "packageManager": "pnpm@10.12.4",
   "type": "module",
   "scripts": {
     "build": "cross-env NODE_OPTIONS=\"--no-deprecation --max-old-space-size=8000\" next build --webpack",
