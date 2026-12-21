@@ -73,6 +73,10 @@ const cloudflare =
     : await getCloudflareContext({ async: true })
 
 export default buildConfig({
+  auth: {
+    // Cloudflare Workers rejects PBKDF2 iteration counts above 100,000.
+    passwordHashIterations: 100000,
+  },
   admin: {
     user: Users.slug,
     components: {
