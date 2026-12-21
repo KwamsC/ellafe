@@ -46,6 +46,11 @@
     //   "service": "my-app"
     // },
   ],
+  "vars": {
+    "EMAIL_FROM_ADDRESS": "ella@ellafe.nl",
+    "EMAIL_FROM_NAME": "Ella",
+    "ORDER_NOTIFICATION_EMAIL": "ella@ellafe.nl",
+  },
   "r2_buckets": [
     {
       "binding": "R2",
