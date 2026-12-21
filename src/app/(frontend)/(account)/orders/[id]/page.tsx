@@ -13,7 +13,6 @@ import configPromise from '@payload-config'
 import { getPayload } from 'payload'
 import { OrderStatus } from '@/components/OrderStatus'
 import { AddressItem } from '@/components/addresses/AddressItem'
-import { getOrderCustomerEmail, orderEmailsMatch } from '@/utilities/getOrderCustomerEmail'
 
 export const dynamic = 'force-dynamic'
 
@@ -53,12 +52,16 @@ export default async function OrderPage({ params, searchParams }: PageProps) {
               equals: accessToken,
             },
           },
+          {
+            customerEmail: {
+              equals: email,
+            },
+          },
         ],
       },
       select: {
         amount: true,
         currency: true,
-        customer: true,
         items: true,
         customerEmail: true,
         status: true,
@@ -68,9 +71,11 @@ export default async function OrderPage({ params, searchParams }: PageProps) {
       },
     })
 
-    const orderEmail = orderResult ? getOrderCustomerEmail(orderResult) : ''
-
-    if (orderResult && orderEmail && orderEmailsMatch(orderEmail, email)) {
+    if (
+      orderResult &&
+      orderResult.customerEmail &&
+      orderResult.customerEmail === email
+    ) {
       order = orderResult
     }
   } catch (error) {

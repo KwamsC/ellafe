@@ -1,5 +1,112 @@
+diff --git a/dist/endpoints/confirmOrder.js b/dist/endpoints/confirmOrder.js
+index fc2b90b30c39990ae0b4887cbebe80a1fd621bcf..caf2c1fd6219c6a14d739fa8c332c71e942dadeb 100644
+--- a/dist/endpoints/confirmOrder.js
++++ b/dist/endpoints/confirmOrder.js
+@@ -12,31 +12,18 @@ const SETTLEMENT_WAIT_TIMEOUT_MS = 500;
+         let currency = currenciesConfig.defaultCurrency;
+         let cartID = data?.cartID;
+         let cart = undefined;
+-        let customerEmail = user?.email ?? '';
++        // Ellafé is guest-checkout only. Prefer the checkout form email and cart ID even if a
++        // Payload auth cookie (including admin) is present.
++        let customerEmail = '';
+         const cartSecret = data?.secret;
+-        if (user) {
+-            if (user.cart?.docs && Array.isArray(user.cart.docs) && user.cart.docs.length > 0) {
+-                if (!cartID && user.cart.docs[0]) {
+-                    // Use the user's cart instead
+-                    if (typeof user.cart.docs[0] === 'object') {
+-                        cartID = user.cart.docs[0].id;
+-                        cart = user.cart.docs[0];
+-                    } else {
+-                        cartID = user.cart.docs[0];
+-                    }
+-                }
+-            }
++        if (typeof data?.customerEmail === 'string' && normalizeEmail(data.customerEmail).length > 0) {
++            customerEmail = data.customerEmail;
+         } else {
+-            // Get the email from the data if user is not available
+-            if (typeof data?.customerEmail === 'string' && normalizeEmail(data.customerEmail).length > 0) {
+-                customerEmail = data.customerEmail;
+-            } else {
+-                return Response.json({
+-                    message: 'A customer email is required to make a purchase.'
+-                }, {
+-                    status: 400
+-                });
+-            }
++            return Response.json({
++                message: 'A customer email is required to make a purchase.'
++            }, {
++                status: 400
++            });
+         }
+         if (!cart) {
+             if (cartID) {
+@@ -94,10 +81,13 @@ const SETTLEMENT_WAIT_TIMEOUT_MS = 500;
+             const cartCustomerEmail = 'customerEmail' in cart ? cart.customerEmail : undefined;
+             const normalizedCartCustomerEmail = normalizeEmail(cartCustomerEmail);
+             const normalizedSubmittedCustomerEmail = normalizeEmail(customerEmail);
+-            const canonicalEmail = user ? normalizeEmail(user.email) : normalizedCartCustomerEmail || normalizedSubmittedCustomerEmail;
+-            if (!user && normalizedCartCustomerEmail && normalizedSubmittedCustomerEmail !== normalizedCartCustomerEmail) {
++            const canonicalEmail = normalizedSubmittedCustomerEmail || normalizedCartCustomerEmail;
++            if (normalizedCartCustomerEmail && normalizedSubmittedCustomerEmail && normalizedSubmittedCustomerEmail !== normalizedCartCustomerEmail) {
+                 throw new Error('Customer email does not match the cart.');
+             }
++            if (!canonicalEmail) {
++                throw new Error('A customer email is required to make a purchase.');
++            }
+             shouldCommit = await initTransaction(req);
+             const hadActiveTransaction = Boolean(await req.transactionID);
+             let didCallFinalizeOrder = false;
+diff --git a/dist/endpoints/initiatePayment.js b/dist/endpoints/initiatePayment.js
+index cf9db20b770811f83ca84f935f25146808cdbca2..dfd85ef36fefcc35cff00e584d181703d422c01c 100644
+--- a/dist/endpoints/initiatePayment.js
++++ b/dist/endpoints/initiatePayment.js
+@@ -14,30 +14,17 @@ import { defaultProductsValidation } from '../utilities/defaultProductsValidatio
+         const billingAddress = data?.billingAddress;
+         const shippingAddress = data?.shippingAddress;
+         const cartSecret = data?.secret;
+-        let customerEmail = user?.email ?? '';
+-        if (user) {
+-            if (user.cart?.docs && Array.isArray(user.cart.docs) && user.cart.docs.length > 0) {
+-                if (!cartID && user.cart.docs[0]) {
+-                    // Use the user's cart instead
+-                    if (typeof user.cart.docs[0] === 'object') {
+-                        cartID = user.cart.docs[0].id;
+-                        cart = user.cart.docs[0];
+-                    } else {
+-                        cartID = user.cart.docs[0];
+-                    }
+-                }
+-            }
++        // Ellafé is guest-checkout only. Prefer the checkout form email and cart ID even if a
++        // Payload auth cookie (including admin) is present.
++        let customerEmail = '';
++        if (data?.customerEmail && typeof data.customerEmail === 'string') {
++            customerEmail = data.customerEmail;
+         } else {
+-            // Get the email from the data if user is not available
+-            if (data?.customerEmail && typeof data.customerEmail === 'string') {
+-                customerEmail = data.customerEmail;
+-            } else {
+-                return Response.json({
+-                    message: 'A customer email is required to make a purchase.'
+-                }, {
+-                    status: 400
+-                });
+-            }
++            return Response.json({
++                message: 'A customer email is required to make a purchase.'
++            }, {
++                status: 400
++            });
+         }
+         if (!cart) {
+             if (cartID) {
 diff --git a/dist/payments/adapters/stripe/confirmOrder.js b/dist/payments/adapters/stripe/confirmOrder.js
-index 14035842acc0f1fa5544d9f3825dc9dd2bac24a6..b668b2668cd6856f96b0a1b086bde3d785a93937 100644
+index 14035842acc0f1fa5544d9f3825dc9dd2bac24a6..654b4630e4e51d093bccde2862ede73e3e7009df 100644
 --- a/dist/payments/adapters/stripe/confirmOrder.js
 +++ b/dist/payments/adapters/stripe/confirmOrder.js
 @@ -14,6 +14,8 @@ export const confirmOrder = (props)=>async ({ data, finalizeOrder, req, transact
@@ -11,17 +118,32 @@ index 14035842acc0f1fa5544d9f3825dc9dd2bac24a6..b668b2668cd6856f96b0a1b086bde3d7
              // API version can only be the latest, stripe recommends ts ignoring it
              // eslint-disable-next-line @typescript-eslint/ban-ts-comment
              // @ts-ignore - ignoring since possible versions are not type safe, only the latest version is recognised
-@@ -48,7 +50,8 @@ export const confirmOrder = (props)=>async ({ data, finalizeOrder, req, transact
-                 customer: requireDocumentID({
-                     fieldName: 'authenticated customer ID',
-                     value: req.user.id
+@@ -42,13 +44,10 @@ export const confirmOrder = (props)=>async ({ data, finalizeOrder, req, transact
+                 fieldName: 'shippingAddress',
+                 value: paymentIntent.metadata.shippingAddress
+             });
+-            const purchaser = req.user === null || req.user === undefined ? {
++            // Ellafé is guest-checkout only. Ignore Payload auth cookies (including admin)
++            // so orders always store customerEmail and remain findable with accessToken.
++            const purchaser = {
+                 customerEmail: normalizeEmail(data.customerEmail)
+-            } : {
+-                customer: requireDocumentID({
+-                    fieldName: 'authenticated customer ID',
+-                    value: req.user.id
 -                })
-+                }),
-+                customerEmail: normalizeEmail(data.customerEmail) || normalizeEmail(req.user.email)
              };
              validateSettlement({
                  canonicalCartID: data.cartID,
-@@ -64,7 +67,13 @@ export const confirmOrder = (props)=>async ({ data, finalizeOrder, req, transact
+@@ -57,14 +56,20 @@ export const confirmOrder = (props)=>async ({ data, finalizeOrder, req, transact
+                 paymentIntent,
+                 paymentIntentID,
+                 transaction,
+-                user: req.user
++                user: null
+             });
+             const order = await finalizeOrder({
+                 orderData: {
                      amount: transaction.amount,
                      currency: transaction.currency,
                      ...purchaser,
@@ -59,7 +181,7 @@ index 3be81e5c23e9d9bfe86c80a7795be9b7e435f307..57e4583789f9581fd2b8d671f0505eab
                      const msg = err instanceof Error ? err.message : JSON.stringify(err);
                      req.payload.logger.error(`Error constructing Stripe event: ${msg}`);
 diff --git a/dist/payments/adapters/stripe/initiatePayment.js b/dist/payments/adapters/stripe/initiatePayment.js
-index bb8e88044d391f4a3e960e90d523b4314fd1563c..cc68876c41aa991292f2539cd857394682fad7d4 100644
+index bb8e88044d391f4a3e960e90d523b4314fd1563c..4e5dbe21818a9c800a8f1ab0bf349bd7373889cd 100644
 --- a/dist/payments/adapters/stripe/initiatePayment.js
 +++ b/dist/payments/adapters/stripe/initiatePayment.js
 @@ -24,6 +24,8 @@ export const initiatePayment = (props)=>async ({ data, req, transactionsSlug })=
@@ -80,16 +202,20 @@ index bb8e88044d391f4a3e960e90d523b4314fd1563c..cc68876c41aa991292f2539cd8573946
                  return {
                      ...customProperties,
                      product: productID,
-@@ -76,7 +78,8 @@ export const initiatePayment = (props)=>async ({ data, req, transactionsSlug })=
+@@ -75,11 +77,8 @@ export const initiatePayment = (props)=>async ({ data, req, transactionsSlug })=
+             const transaction = await payload.create({
                  collection: transactionsSlug,
                  data: {
-                     ...req.user ? {
+-                    ...req.user ? {
 -                        customer: req.user.id
-+                        customer: req.user.id,
-+                        customerEmail
-                     } : {
-                         customerEmail
-                     },
+-                    } : {
+-                        customerEmail
+-                    },
++                    // Ellafé is guest-checkout only. Ignore Payload auth cookies (including admin).
++                    customerEmail,
+                     amount: paymentIntent.amount,
+                     billingAddress: billingAddressFromData,
+                     cart: cart.id,
 diff --git a/dist/payments/adapters/stripe/validateSettlement.js b/dist/payments/adapters/stripe/validateSettlement.js
 index 205e8804ed22371b2ad54530056e7908d2c4de5d..2b63c3cb7c0ecfb7089b78e4ae072c3f94cb4d1e 100644
 --- a/dist/payments/adapters/stripe/validateSettlement.js

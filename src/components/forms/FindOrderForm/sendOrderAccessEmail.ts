@@ -3,7 +3,6 @@
 import configPromise from '@payload-config'
 import { getPayload } from 'payload'
 import { orderAccessEmail } from '@/emails/orders'
-import { getOrderCustomerEmail, orderEmailsMatch } from '@/utilities/getOrderCustomerEmail'
 import { getServerSideURL } from '@/utilities/getURL'
 
 type SendOrderAccessEmailArgs = {
@@ -26,17 +25,16 @@ export async function sendOrderAccessEmail({
     const { docs: orders } = await payload.find({
       collection: 'orders',
       where: {
-        id: { equals: orderID },
+        and: [{ id: { equals: orderID } }, { customerEmail: { equals: email } }],
       },
       limit: 1,
-      depth: 1,
+      depth: 0,
       overrideAccess: true,
     })
 
     const order = orders[0]
-    const orderEmail = order ? getOrderCustomerEmail(order) : ''
 
-    if (!order || !order.accessToken || !orderEmail || !orderEmailsMatch(orderEmail, email)) {
+    if (!order || !order.accessToken) {
       return { success: true }
     }
 
