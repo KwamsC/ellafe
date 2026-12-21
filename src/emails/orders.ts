@@ -1,4 +1,5 @@
 import type { Order, Product, Variant } from '@/payload-types'
+import { getOrderCustomerEmail } from '@/utilities/getOrderCustomerEmail'
 import { getServerSideURL } from '@/utilities/getURL'
 
 import { escapeHtml, renderEmail } from './layout'
@@ -49,8 +50,10 @@ function totalRow(order: Order): string {
 export function orderViewURL(order: Order): string {
   const serverURL = getServerSideURL()
 
-  if (order.customerEmail && order.accessToken) {
-    return `${serverURL}/orders/${order.id}?email=${encodeURIComponent(order.customerEmail)}&accessToken=${encodeURIComponent(order.accessToken)}`
+  const customerEmail = getOrderCustomerEmail(order)
+
+  if (customerEmail && order.accessToken) {
+    return `${serverURL}/orders/${order.id}?email=${encodeURIComponent(customerEmail)}&accessToken=${encodeURIComponent(order.accessToken)}`
   }
 
   return `${serverURL}/orders/${order.id}`
@@ -110,7 +113,7 @@ export function shopOrderNotification(order: Order): { html: string; subject: st
     html: renderEmail({
       bodyHtml: `
         <p style="margin:0 0 20px;">A new order has been paid.</p>
-        <p style="margin:0 0 20px;">Customer: ${escapeHtml(order.customerEmail || 'No email')}</p>
+        <p style="margin:0 0 20px;">Customer: ${escapeHtml(getOrderCustomerEmail(order) || 'No email')}</p>
         <p style="margin:0;font-family:${sans};font-size:12px;line-height:16px;letter-spacing:0.14em;text-transform:uppercase;color:#94734d;">Order #${order.id}</p>
         ${itemsTable(order)}
         ${totalRow(order)}
@@ -121,7 +124,7 @@ export function shopOrderNotification(order: Order): { html: string; subject: st
         href: adminURL,
         label: 'Open in admin',
       },
-      preheader: `Order #${order.id} from ${order.customerEmail || 'a customer'}. Total ${formatEUR(order.amount)}.`,
+      preheader: `Order #${order.id} from ${getOrderCustomerEmail(order) || 'a customer'}. Total ${formatEUR(order.amount)}.`,
       title: 'New paid order',
     }),
     subject: `New Ella'Fé order #${order.id}`,

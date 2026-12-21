@@ -2,21 +2,27 @@ import type { CollectionAfterChangeHook, Payload } from 'payload'
 
 import { customerOrderConfirmation, shopOrderNotification } from '@/emails/orders'
 import type { Order } from '@/payload-types'
+import { getOrderCustomerEmail } from '@/utilities/getOrderCustomerEmail'
 
 async function sendCustomerEmail(payload: Payload, order: Order): Promise<void> {
-  if (!order.customerEmail) {
+  const customerEmail = getOrderCustomerEmail(order)
+
+  if (!customerEmail) {
     payload.logger.error({
       msg: `Order ${order.id} has no customer email, so no confirmation was sent`,
     })
     return
   }
 
-  const { html, subject } = customerOrderConfirmation(order)
+  const { html, subject } = customerOrderConfirmation({
+    ...order,
+    customerEmail,
+  })
 
   await payload.sendEmail({
     html,
     subject,
-    to: order.customerEmail,
+    to: customerEmail,
   })
 }
 
@@ -30,7 +36,11 @@ async function sendShopEmail(payload: Payload, order: Order): Promise<void> {
     return
   }
 
-  const { html, subject } = shopOrderNotification(order)
+  const customerEmail = getOrderCustomerEmail(order)
+  const { html, subject } = shopOrderNotification({
+    ...order,
+    customerEmail: customerEmail || order.customerEmail,
+  })
 
   await payload.sendEmail({
     html,
