@@ -70,3 +70,18 @@ index bb8e88044d391f4a3e960e90d523b4314fd1563c..97600477bc3abe2f04c623535d24d7e2
                  return {
                      ...customProperties,
                      product: productID,
+diff --git a/dist/payments/adapters/stripe/validateSettlement.js b/dist/payments/adapters/stripe/validateSettlement.js
+index 205e8804ed22371b2ad54530056e7908d2c4de5d..2b63c3cb7c0ecfb7089b78e4ae072c3f94cb4d1e 100644
+--- a/dist/payments/adapters/stripe/validateSettlement.js
++++ b/dist/payments/adapters/stripe/validateSettlement.js
+@@ -28,6 +28,10 @@ export const normalizeCartItems = (items)=>{
+             throw new Error('Cart items are missing or invalid');
+         }
+         return Object.fromEntries(Object.entries(item).flatMap(([key, value])=>{
++            // Payload array rows get their own IDs after the Stripe snapshot is stored.
++            if (key === 'id') {
++                return [];
++            }
+             if (key === 'product') {
+                 return [
+                     [

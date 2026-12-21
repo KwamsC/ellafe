@@ -23,13 +23,23 @@ const realpath = (value: string) => (fs.existsSync(value) ? fs.realpathSync(valu
 const isCLI = process.argv.some((value) => realpath(value).endsWith(path.join('payload', 'bin.js')))
 const isProduction = process.env.NODE_ENV === 'production'
 
-const serializeLogValue = (value: object) => {
+const serializeLogValue = (value: unknown): unknown => {
   if (value instanceof Error) {
     return {
       name: value.name,
       message: value.message,
       stack: value.stack,
     }
+  }
+
+  if (Array.isArray(value)) {
+    return value.map((entry) => serializeLogValue(entry))
+  }
+
+  if (value && typeof value === 'object') {
+    return Object.fromEntries(
+      Object.entries(value).map(([key, entry]) => [key, serializeLogValue(entry)]),
+    )
   }
 
   return value
@@ -44,11 +54,12 @@ const createLog =
       }
 
       const payload = serializeLogValue(objOrMsg)
+      const serialized = payload && typeof payload === 'object' ? payload : { value: payload }
       fn(
         JSON.stringify({
           level,
-          ...payload,
-          msg: msg ?? (payload as { msg?: string }).msg,
+          ...serialized,
+          msg: msg ?? (serialized as { msg?: string }).msg,
         }),
       )
     } catch {
