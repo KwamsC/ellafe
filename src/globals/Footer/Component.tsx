@@ -29,11 +29,9 @@ export async function Footer() {
           <Link aria-label="ELLA'FÉ home" className="inline-flex" href="/">
             <Logo variant="light" />
           </Link>
-          {footerData?.brandStatement ? (
-            <p className="max-w-sm font-sans text-sm leading-6 text-inverse-muted">
-              {footerData.brandStatement}
-            </p>
-          ) : null}
+          <p className="max-w-sm font-sans text-sm leading-6 text-inverse-muted">
+            {footerData?.brandStatement || 'Your bag. Our detail.'}
+          </p>
         </div>
 
         {navItems.length ? (

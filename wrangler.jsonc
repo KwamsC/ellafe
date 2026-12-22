@@ -48,7 +48,7 @@
   ],
   "vars": {
     "EMAIL_FROM_ADDRESS": "ella@ellafe.nl",
-    "EMAIL_FROM_NAME": "Ella",
+    "EMAIL_FROM_NAME": "Ella'Fe",
     "ORDER_NOTIFICATION_EMAIL": "ella@ellafe.nl",
   },
   "r2_buckets": [
