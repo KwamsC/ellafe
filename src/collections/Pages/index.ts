@@ -11,8 +11,11 @@ import { Content } from '../../blocks/Content/config'
 import { EditorialFeature } from '../../blocks/EditorialFeature/config'
 import { FeaturedProduct } from '../../blocks/FeaturedProduct/config'
 import { FormBlock } from '../../blocks/Form/config'
+import { HowItWorks } from '../../blocks/HowItWorks/config'
+import { LifestyleGallery } from '../../blocks/LifestyleGallery/config'
 import { MediaBlock } from '../../blocks/MediaBlock/config'
 import { ThreeItemGrid } from '../../blocks/ThreeItemGrid/config'
+import { WhatsIncluded } from '../../blocks/WhatsIncluded/config'
 import { hero } from '@/heros/config'
 import { slugField } from 'payload'
 import { populatePublishedAt } from '../../hooks/populatePublishedAt'
@@ -83,11 +86,14 @@ export const Pages: CollectionConfig<'pages'> = {
                 Content,
                 EditorialFeature,
                 FeaturedProduct,
+                HowItWorks,
+                LifestyleGallery,
                 MediaBlock,
                 Archive,
                 Carousel,
                 ThreeItemGrid,
                 BenefitsStrip,
+                WhatsIncluded,
                 Banner,
                 FormBlock,
               ],

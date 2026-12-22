@@ -281,3 +281,7 @@ body:has(.hero-high-impact) .site-header[data-scrolled='false'] .header-logo-dar
 body:has(.hero-high-impact) .site-header[data-scrolled='false'] .header-logo-light {
   display: block;
 }
+
+section[id] {
+  scroll-margin-top: 5.5rem;
+}

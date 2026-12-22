@@ -4,6 +4,7 @@ import type { EditorialFeatureBlock as EditorialFeatureBlockProps } from '@/payl
 
 import { CMSLink } from '@/components/Link'
 import { Media } from '@/components/Media'
+import { Reveal } from '@/components/Reveal'
 import { cn } from '@/utilities/ui'
 
 export const EditorialFeatureBlock: React.FC<EditorialFeatureBlockProps> = ({
@@ -20,7 +21,7 @@ export const EditorialFeatureBlock: React.FC<EditorialFeatureBlockProps> = ({
   return (
     <section className="bg-paper py-16 md:py-24" data-theme="light">
       <div className="container grid items-center gap-10 lg:grid-cols-12 lg:gap-16">
-        <div
+        <Reveal
           className={cn(
             'flex flex-col items-start justify-center gap-6 lg:col-span-5',
             imageOnLeft ? 'lg:order-2' : 'lg:order-1',
@@ -42,12 +43,13 @@ export const EditorialFeatureBlock: React.FC<EditorialFeatureBlockProps> = ({
           {enableLink && link?.label ? (
             <CMSLink {...link} appearance="outline" className="self-start" />
           ) : null}
-        </div>
-        <div
+        </Reveal>
+        <Reveal
           className={cn(
             'relative aspect-4/5 w-full overflow-hidden bg-linen lg:col-span-7 lg:aspect-5/6',
             imageOnLeft ? 'lg:order-1' : 'lg:order-2',
           )}
+          delay={0.08}
         >
           {media ? (
             <Media
@@ -57,7 +59,7 @@ export const EditorialFeatureBlock: React.FC<EditorialFeatureBlockProps> = ({
               size="(max-width: 1024px) 100vw, 58vw"
             />
           ) : null}
-        </div>
+        </Reveal>
       </div>
     </section>
   )

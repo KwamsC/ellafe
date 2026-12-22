@@ -476,11 +476,14 @@ export interface Page {
         | ContentBlock
         | EditorialFeatureBlock
         | FeaturedProductBlock
+        | HowItWorksBlock
+        | LifestyleGalleryBlock
         | MediaBlock
         | ArchiveBlock
         | CarouselBlock
         | ThreeItemGridBlock
         | BenefitsStripBlock
+        | WhatsIncludedBlock
         | BannerBlock
         | FormBlock
       )[]
@@ -590,6 +593,64 @@ export interface FeaturedProductBlock {
   id?: string | null;
   blockName?: string | null;
   blockType: 'featuredProduct';
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "HowItWorksBlock".
+ */
+export interface HowItWorksBlock {
+  /**
+   * Optional. Lets header or button links jump to this section, for example how-it-works. Use lowercase letters, numbers and hyphens.
+   */
+  anchorId?: string | null;
+  /**
+   * Short label above the heading. Shown in small capitals.
+   */
+  eyebrow?: string | null;
+  heading: string;
+  body?: string | null;
+  /**
+   * Two to five steps. On desktop the image changes as the visitor scrolls or taps a step. On mobile, visitors tap each step.
+   */
+  steps: {
+    /**
+     * Optional short label such as 01.
+     */
+    kicker?: string | null;
+    title: string;
+    body?: string | null;
+    media: number | Media;
+    id?: string | null;
+  }[];
+  id?: string | null;
+  blockName?: string | null;
+  blockType: 'howItWorks';
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "LifestyleGalleryBlock".
+ */
+export interface LifestyleGalleryBlock {
+  /**
+   * Optional. Lets header or button links jump to this section, for example how-it-works. Use lowercase letters, numbers and hyphens.
+   */
+  anchorId?: string | null;
+  /**
+   * Short label above the heading. Shown in small capitals.
+   */
+  eyebrow?: string | null;
+  heading: string;
+  body?: string | null;
+  /**
+   * The first image is the large editorial photograph. Add one or two supporting images beside it.
+   */
+  images: {
+    media: number | Media;
+    id?: string | null;
+  }[];
+  id?: string | null;
+  blockName?: string | null;
+  blockType: 'lifestyleGallery';
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -731,6 +792,42 @@ export interface BenefitsStripBlock {
   id?: string | null;
   blockName?: string | null;
   blockType: 'benefitsStrip';
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "WhatsIncludedBlock".
+ */
+export interface WhatsIncludedBlock {
+  /**
+   * Optional. Lets header or button links jump to this section, for example how-it-works. Use lowercase letters, numbers and hyphens.
+   */
+  anchorId?: string | null;
+  /**
+   * Short label above the heading. Shown in small capitals.
+   */
+  eyebrow?: string | null;
+  heading: string;
+  body?: string | null;
+  media: number | Media;
+  items: {
+    title: string;
+    body?: string | null;
+    id?: string | null;
+  }[];
+  enableLink?: boolean | null;
+  link?: {
+    type?: ('reference' | 'custom') | null;
+    newTab?: boolean | null;
+    reference?: {
+      relationTo: 'pages';
+      value: number | Page;
+    } | null;
+    url?: string | null;
+    label: string;
+  };
+  id?: string | null;
+  blockName?: string | null;
+  blockType: 'whatsIncluded';
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -1413,11 +1510,14 @@ export interface PagesSelect<T extends boolean = true> {
         content?: T | ContentBlockSelect<T>;
         editorialFeature?: T | EditorialFeatureBlockSelect<T>;
         featuredProduct?: T | FeaturedProductBlockSelect<T>;
+        howItWorks?: T | HowItWorksBlockSelect<T>;
+        lifestyleGallery?: T | LifestyleGalleryBlockSelect<T>;
         mediaBlock?: T | MediaBlockSelect<T>;
         archive?: T | ArchiveBlockSelect<T>;
         carousel?: T | CarouselBlockSelect<T>;
         threeItemGrid?: T | ThreeItemGridBlockSelect<T>;
         benefitsStrip?: T | BenefitsStripBlockSelect<T>;
+        whatsIncluded?: T | WhatsIncludedBlockSelect<T>;
         banner?: T | BannerBlockSelect<T>;
         formBlock?: T | FormBlockSelect<T>;
       };
@@ -1521,6 +1621,45 @@ export interface FeaturedProductBlockSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "HowItWorksBlock_select".
+ */
+export interface HowItWorksBlockSelect<T extends boolean = true> {
+  anchorId?: T;
+  eyebrow?: T;
+  heading?: T;
+  body?: T;
+  steps?:
+    | T
+    | {
+        kicker?: T;
+        title?: T;
+        body?: T;
+        media?: T;
+        id?: T;
+      };
+  id?: T;
+  blockName?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "LifestyleGalleryBlock_select".
+ */
+export interface LifestyleGalleryBlockSelect<T extends boolean = true> {
+  anchorId?: T;
+  eyebrow?: T;
+  heading?: T;
+  body?: T;
+  images?:
+    | T
+    | {
+        media?: T;
+        id?: T;
+      };
+  id?: T;
+  blockName?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "MediaBlock_select".
  */
 export interface MediaBlockSelect<T extends boolean = true> {
@@ -1580,6 +1719,36 @@ export interface BenefitsStripBlockSelect<T extends boolean = true> {
         heading?: T;
         description?: T;
         id?: T;
+      };
+  id?: T;
+  blockName?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "WhatsIncludedBlock_select".
+ */
+export interface WhatsIncludedBlockSelect<T extends boolean = true> {
+  anchorId?: T;
+  eyebrow?: T;
+  heading?: T;
+  body?: T;
+  media?: T;
+  items?:
+    | T
+    | {
+        title?: T;
+        body?: T;
+        id?: T;
+      };
+  enableLink?: T;
+  link?:
+    | T
+    | {
+        type?: T;
+        newTab?: T;
+        reference?: T;
+        url?: T;
+        label?: T;
       };
   id?: T;
   blockName?: T;

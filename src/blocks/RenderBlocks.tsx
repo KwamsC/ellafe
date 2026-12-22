@@ -11,8 +11,11 @@ import { ContentBlock } from "@/blocks/Content/Component";
 import { EditorialFeatureBlock } from "@/blocks/EditorialFeature/Component";
 import { FeaturedProductBlock } from "@/blocks/FeaturedProduct/Component";
 import { FormBlock } from "@/blocks/Form/Component";
+import { HowItWorksBlock } from "@/blocks/HowItWorks/Component";
+import { LifestyleGalleryBlock } from "@/blocks/LifestyleGallery/Component";
 import { MediaBlock } from "@/blocks/MediaBlock/Component";
 import { ThreeItemGridBlock } from "@/blocks/ThreeItemGrid/Component";
+import { WhatsIncludedBlock } from "@/blocks/WhatsIncluded/Component";
 
 const blockComponents = {
   archive: ArchiveBlock,
@@ -24,8 +27,11 @@ const blockComponents = {
   editorialFeature: EditorialFeatureBlock,
   featuredProduct: FeaturedProductBlock,
   formBlock: FormBlock,
+  howItWorks: HowItWorksBlock,
+  lifestyleGallery: LifestyleGalleryBlock,
   mediaBlock: MediaBlock,
   threeItemGrid: ThreeItemGridBlock,
+  whatsIncluded: WhatsIncludedBlock,
 };
 
 export const RenderBlocks: React.FC<{
