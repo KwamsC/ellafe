@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 
 import React from 'react'
+import Script from 'next/script'
 import { Instrument_Sans, Inter, Italiana } from 'next/font/google'
 import { cn } from '@/utilities/ui'
 import { AdminBar } from '@/components/AdminBar'
@@ -53,6 +54,9 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       <head>
         <link href="/favicon.ico" rel="icon" sizes="32x32" />
         <link href="/favicon.svg" rel="icon" type="image/svg+xml" />
+        <Script id="homepage-intro-boot" strategy="beforeInteractive">
+          {`(function(){try{if(location.pathname!=='/')return;var reduce=window.matchMedia('(prefers-reduced-motion: reduce)').matches;var save=navigator.connection&&navigator.connection.saveData;var seen=sessionStorage.getItem('ellafe:intro-played');document.documentElement.dataset.intro=(reduce||save||seen)?'skip':'active';}catch(e){}})();`}
+        </Script>
       </head>
       <body>
         <Providers>

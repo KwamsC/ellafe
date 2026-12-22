@@ -285,3 +285,27 @@ body:has(.hero-high-impact) .site-header[data-scrolled='false'] .header-logo-lig
 section[id] {
   scroll-margin-top: 5.5rem;
 }
+
+html[data-intro='skip'] .cinematic-intro,
+html[data-intro='complete'] .cinematic-intro {
+  display: none;
+}
+
+html[data-intro='active']:has(.cinematic-intro) {
+  overflow: hidden;
+}
+
+html[data-intro='active']:has(.cinematic-intro) .site-header {
+  opacity: 0;
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html[data-intro='active'] {
+    overflow: auto;
+  }
+
+  .cinematic-intro {
+    display: none;
+  }
+}

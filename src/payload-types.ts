@@ -135,10 +135,12 @@ export interface Config {
   globals: {
     header: Header;
     footer: Footer;
+    homepageIntro: HomepageIntro;
   };
   globalsSelect: {
     header: HeaderSelect<false> | HeaderSelect<true>;
     footer: FooterSelect<false> | FooterSelect<true>;
+    homepageIntro: HomepageIntroSelect<false> | HomepageIntroSelect<true>;
   };
   locale: null;
   widgets: {
@@ -2332,6 +2334,32 @@ export interface Footer {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "homepageIntro".
+ */
+export interface HomepageIntro {
+  id: number;
+  /**
+   * Plays once per browser session on the homepage, then dissolves into the existing hero. Turn off to go straight to the page.
+   */
+  enabled?: boolean | null;
+  /**
+   * Optional. Upload a short muted MP4 in Media, then choose it here. If empty, the existing homepage intro film is used.
+   */
+  video?: (number | null) | Media;
+  /**
+   * Optional still shown while the film loads.
+   */
+  poster?: (number | null) | Media;
+  /**
+   * Shown over the film. Leave empty to hide.
+   */
+  wordmark?: string | null;
+  skipLabel?: string | null;
+  updatedAt?: string | null;
+  createdAt?: string | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "header_select".
  */
 export interface HeaderSelect<T extends boolean = true> {
@@ -2394,6 +2422,20 @@ export interface FooterSelect<T extends boolean = true> {
         url?: T;
         id?: T;
       };
+  updatedAt?: T;
+  createdAt?: T;
+  globalType?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "homepageIntro_select".
+ */
+export interface HomepageIntroSelect<T extends boolean = true> {
+  enabled?: T;
+  video?: T;
+  poster?: T;
+  wordmark?: T;
+  skipLabel?: T;
   updatedAt?: T;
   createdAt?: T;
   globalType?: T;

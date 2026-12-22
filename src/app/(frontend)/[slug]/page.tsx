@@ -8,6 +8,7 @@ import { redirect } from "next/navigation";
 import React, { cache } from "react";
 
 import { RenderBlocks } from "@/blocks/RenderBlocks";
+import { HomepageIntroOverlay } from "@/globals/HomepageIntro/Component";
 import { RenderHero } from "@/heros/RenderHero";
 import { generateMeta } from "@/utilities/generateMeta";
 import PageClient from "./page.client";
@@ -62,18 +63,22 @@ export default async function Page({ params: paramsPromise }: Args) {
   }
 
   const { hero, layout } = page;
+  const isHome = decodedSlug === "home";
 
   return (
-    <article className="bg-paper pb-24 pt-22">
-      <PageClient />
-      {/* Allows redirects for valid pages too */}
-      <PayloadRedirects disableNotFound url={url} />
+    <>
+      {isHome ? <HomepageIntroOverlay /> : null}
+      <article className="bg-paper pb-24 pt-22">
+        <PageClient />
+        {/* Allows redirects for valid pages too */}
+        <PayloadRedirects disableNotFound url={url} />
 
-      {draft && <LivePreviewListener />}
+        {draft && <LivePreviewListener />}
 
-      <RenderHero {...hero} />
-      <RenderBlocks blocks={layout} />
-    </article>
+        <RenderHero {...hero} />
+        <RenderBlocks blocks={layout} />
+      </article>
+    </>
   );
 }
 

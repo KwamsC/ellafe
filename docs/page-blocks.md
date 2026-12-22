@@ -4,6 +4,8 @@ Pages are built in Payload admin under **Pages**. Open a page, then use the **He
 
 The homepage is the page with the slug `home`. It uses the same hero and layout blocks as every other page.
 
+The cinematic opening is separate from the page layout. Configure it under **Globals → Homepage Intro**.
+
 Upload photographs in **Media** first, then choose them in the block. Use landscape or portrait images with a clear subject, and keep file sizes modest.
 
 ## Suggested homepage order
@@ -85,6 +87,20 @@ If a block has an Anchor ID of `how-it-works`, a header or button link can use:
 - `#how-it-works` on the same page
 
 Keep Anchor IDs lowercase, with hyphens instead of spaces.
+
+## Homepage Intro
+
+Use **Globals → Homepage Intro** for the short opening film. This does not change the Home hero or layout blocks.
+
+| Field | How to fill it |
+| --- | --- |
+| Show cinematic opening | On by default. Turn off to open straight onto the homepage. |
+| Opening film | Optional. Upload a short muted video in **Media**, then choose it here. If empty, the existing intro film is used. |
+| Poster image | Optional still shown while the film loads. |
+| Wordmark | Overlay text, for example `ELLA'FÉ`. Leave empty to hide. |
+| Skip label | Button text, for example `Skip`. |
+
+The opening plays once per browser session, can be skipped, and stays off when someone prefers reduced motion.
 
 ## Reveal motion
 

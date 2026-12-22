@@ -18,6 +18,7 @@ import { plugins } from "./plugins";
 import { defaultLexical } from "@/fields/defaultLexical";
 import { Header } from "./globals/Header/config";
 import { Footer } from "./globals/Footer/config";
+import { HomepageIntro } from "./globals/HomepageIntro/config";
 
 const filename = fileURLToPath(import.meta.url);
 const dirname = path.dirname(filename);
@@ -136,7 +137,7 @@ export default buildConfig({
     },
   },
   collections: [Users, Pages, Categories, Media],
-  globals: [Header, Footer],
+  globals: [Header, Footer, HomepageIntro],
   editor: defaultLexical,
   email: resendAdapter({
     apiKey: process.env.RESEND_API_KEY || "",
