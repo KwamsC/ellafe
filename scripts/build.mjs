@@ -11,6 +11,18 @@ function run(command, args) {
   }
 }
 
+const workersCi = process.env.WORKERS_CI === '1'
+const standaloneBuild = process.env.NEXT_PRIVATE_STANDALONE === 'true'
+
+// Workers Builds runs `pnpm run build`, then `wrangler versions upload`.
+// OpenNext has to own the Next build so it can emit the standalone output and
+// `.open-next/worker.js`. OpenNext calls `pnpm build` again with
+// NEXT_PRIVATE_STANDALONE=true, and that inner call only runs Next.
+if (workersCi && !standaloneBuild) {
+  run('pnpm', ['exec', 'opennextjs-cloudflare', 'build'])
+  process.exit(0)
+}
+
 run('pnpm', [
   'exec',
   'cross-env',
@@ -19,9 +31,3 @@ run('pnpm', [
   'build',
   '--webpack',
 ])
-
-// Workers Builds currently runs `pnpm run build`, then `wrangler versions upload`.
-// The upload expects the OpenNext worker, which `next build` does not create.
-if (process.env.WORKERS_CI === '1') {
-  run('pnpm', ['exec', 'opennextjs-cloudflare', 'build', '--skipNextBuild'])
-}
