@@ -8,7 +8,7 @@ import type { Props as MediaProps } from '../types'
 import { getMediaURL } from '@/utilities/getMediaUrl'
 
 export const VideoMedia: React.FC<MediaProps> = (props) => {
-  const { autoPlay = true, onClick, resource, videoClassName } = props
+  const { autoPlay = true, loop = true, onClick, resource, videoClassName } = props
   const [isLoaded, setIsLoaded] = useState(false)
   const videoRef = useRef<HTMLVideoElement>(null)
   const videoUrl =
@@ -60,7 +60,7 @@ export const VideoMedia: React.FC<MediaProps> = (props) => {
       )}
       controls={false}
       preload="auto"
-      loop
+      loop={loop}
       muted
       onClick={onClick}
       playsInline

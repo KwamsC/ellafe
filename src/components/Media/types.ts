@@ -20,6 +20,7 @@ export interface Props {
   size?: string // for NextImage only
   src?: StaticImageData // for static media
   autoPlay?: boolean
+  loop?: boolean
   videoClassName?: string
   width?: number
 }

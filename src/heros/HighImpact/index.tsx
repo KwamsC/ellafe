@@ -1,23 +1,44 @@
 "use client";
 import { useHeaderTheme } from "@/providers/HeaderTheme";
-import React, { useEffect } from "react";
+import React, { useEffect, useState } from "react";
 import { motion, useReducedMotion } from "framer-motion";
-import type { Page } from "@/payload-types";
+import type { Media as MediaType, Page } from "@/payload-types";
 import { CMSLink } from "@/components/Link";
 import { Media } from "@/components/Media";
 import RichText from "@/components/RichText";
 
+const isMedia = (value: Page["hero"]["media"] | Page["hero"]["poster"]): value is MediaType =>
+  Boolean(value && typeof value === "object");
+
 export const HighImpactHero: React.FC<Page["hero"]> = ({
   links,
   media,
+  poster,
   richText,
 }) => {
   const { setHeaderTheme } = useHeaderTheme();
   const reduceMotion = useReducedMotion();
+  const [playing, setPlaying] = useState(false);
+  const [saveData, setSaveData] = useState(false);
+
+  const mediaResource = isMedia(media) ? media : null;
+  const posterResource = isMedia(poster) ? poster : null;
+  const isVideo = Boolean(mediaResource?.mimeType?.includes("video"));
+  const showPoster = Boolean(isVideo && posterResource && !playing);
+  const showVideo = Boolean(
+    mediaResource && (!isVideo || playing || (!posterResource && !saveData)),
+  );
 
   useEffect(() => {
     setHeaderTheme("dark");
   });
+
+  useEffect(() => {
+    const connection = (
+      navigator as Navigator & { connection?: { saveData?: boolean } }
+    ).connection;
+    setSaveData(Boolean(connection?.saveData));
+  }, []);
 
   return (
     <div
@@ -25,12 +46,22 @@ export const HighImpactHero: React.FC<Page["hero"]> = ({
       data-theme="dark"
     >
       <div className="absolute inset-0 z-0">
-        {media && typeof media === "object" && (
+        {showPoster && posterResource && (
           <Media
-            resource={media}
+            resource={posterResource}
             fill
             priority
-            autoPlay={false}
+            imgClassName="object-cover"
+            pictureClassName="absolute inset-0 h-full w-full"
+          />
+        )}
+        {showVideo && mediaResource && (
+          <Media
+            resource={mediaResource}
+            fill
+            priority
+            autoPlay={isVideo ? playing : undefined}
+            loop={false}
             videoClassName="absolute inset-0 h-full w-full object-cover"
             imgClassName="object-cover"
           />
@@ -71,6 +102,16 @@ export const HighImpactHero: React.FC<Page["hero"]> = ({
               </li>
             ))}
           </motion.ul>
+        )}
+
+        {isVideo && !playing && (
+          <button
+            className="inline-flex h-11 items-center font-sans text-xs tracking-[0.18em] text-paper uppercase underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-paper"
+            onClick={() => setPlaying(true)}
+            type="button"
+          >
+            Play film
+          </button>
         )}
       </div>
     </div>

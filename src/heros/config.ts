@@ -70,6 +70,20 @@ export const hero: Field = {
       relationTo: 'media',
       required: true,
     },
+    {
+      name: 'poster',
+      type: 'upload',
+      label: 'Fallback image',
+      relationTo: 'media',
+      filterOptions: {
+        mimeType: { contains: 'image' },
+      },
+      admin: {
+        condition: (_, { type } = {}) => type === 'highImpact',
+        description:
+          'Still shown before the hero video plays, including when someone has reduced motion or data saving on. Choose a frame that is not black.',
+      },
+    },
   ],
   label: false,
 }
