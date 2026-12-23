@@ -30,6 +30,7 @@ export const HighImpactHero: React.FC<Page["hero"]> = ({
             resource={media}
             fill
             priority
+            autoPlay={false}
             videoClassName="absolute inset-0 h-full w-full object-cover"
             imgClassName="object-cover"
           />
