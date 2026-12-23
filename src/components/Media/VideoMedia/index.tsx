@@ -8,7 +8,7 @@ import type { Props as MediaProps } from '../types'
 import { getMediaURL } from '@/utilities/getMediaUrl'
 
 export const VideoMedia: React.FC<MediaProps> = (props) => {
-  const { onClick, resource, videoClassName } = props
+  const { autoPlay = true, loop = true, onClick, resource, videoClassName } = props
   const [isLoaded, setIsLoaded] = useState(false)
   const videoRef = useRef<HTMLVideoElement>(null)
   const videoUrl =
@@ -21,9 +21,11 @@ export const VideoMedia: React.FC<MediaProps> = (props) => {
       const handleLoadedData = () => {
         setIsLoaded(true)
         // Ensure video plays after loading
-        video.play().catch((error) => {
-          console.warn('Video autoplay failed:', error)
-        })
+        if (autoPlay) {
+          video.play().catch((error) => {
+            console.warn('Video autoplay failed:', error)
+          })
+        }
       }
 
       video.addEventListener('loadeddata', handleLoadedData)
@@ -31,16 +33,18 @@ export const VideoMedia: React.FC<MediaProps> = (props) => {
       // Check if video is already loaded
       if (video.readyState >= 2) {
         setIsLoaded(true)
-        video.play().catch((error) => {
-          console.warn('Video autoplay failed:', error)
-        })
+        if (autoPlay) {
+          video.play().catch((error) => {
+            console.warn('Video autoplay failed:', error)
+          })
+        }
       }
 
       return () => {
         video.removeEventListener('loadeddata', handleLoadedData)
       }
     }
-  }, [videoUrl])
+  }, [autoPlay, videoUrl])
 
   if (!resource || typeof resource !== 'object' || !videoUrl) {
     return null
@@ -48,7 +52,7 @@ export const VideoMedia: React.FC<MediaProps> = (props) => {
 
   return (
     <video
-      autoPlay
+      autoPlay={autoPlay}
       className={cn(
         'opacity-0 transition-opacity duration-1000',
         isLoaded && 'opacity-100',
@@ -56,7 +60,7 @@ export const VideoMedia: React.FC<MediaProps> = (props) => {
       )}
       controls={false}
       preload="auto"
-      loop
+      loop={loop}
       muted
       onClick={onClick}
       playsInline

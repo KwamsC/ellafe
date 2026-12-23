@@ -471,6 +471,10 @@ export interface Page {
         }[]
       | null;
     media?: (number | null) | Media;
+    /**
+     * Still shown before the hero video plays, including when someone has reduced motion or data saving on. Choose a frame that is not black.
+     */
+    poster?: (number | null) | Media;
   };
   layout?:
     | (
@@ -1518,6 +1522,7 @@ export interface PagesSelect<T extends boolean = true> {
               id?: T;
             };
         media?: T;
+        poster?: T;
       };
   layout?:
     | T
