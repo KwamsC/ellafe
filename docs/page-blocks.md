@@ -72,9 +72,24 @@ Use this to show what arrives with the purchase.
 
 For the button, choose an internal page or a custom URL such as `/shop`, and give it a label such as `Shop the collection`.
 
+## Three Item Grid
+
+Use this for the collection of finishes.
+
+| Field | How to fill it |
+| --- | --- |
+| Anchor ID | Optional, for example `collection`. |
+| Eyebrow | Short label, for example `The collection`. |
+| Heading | One line, for example `Find your finish.` |
+| Body | A short supporting sentence. |
+| Card link label | Text under each product, for example `View finish`. Leave empty to hide. |
+| Products to show | One to three products, in display order. Satin Gold, Sterling Silver, then Slate Black matches the collection. |
+
+Each card uses the product’s first gallery image, title, and price, and links to the product page.
+
 ## Other useful blocks
 
-- **Three Item Grid**: show the three finishes and link through to each product.
+- **Three Item Grid**: show the three finishes in the “Find your finish.” layout and link through to each product.
 - **Featured Product**: give one finish a larger editorial treatment.
 - **Editorial Feature**: pair a heading and short text with one photograph.
 - **Call to Action**: a simple closing invitation to shop.

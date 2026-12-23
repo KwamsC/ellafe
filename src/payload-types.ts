@@ -751,7 +751,21 @@ export interface CarouselBlock {
  */
 export interface ThreeItemGridBlock {
   /**
-   * Optional text above the grid. Use headings, paragraphs, and alignment.
+   * Optional. Lets header or button links jump to this section, for example how-it-works. Use lowercase letters, numbers and hyphens.
+   */
+  anchorId?: string | null;
+  /**
+   * Short label above the heading. Shown in small capitals.
+   */
+  eyebrow?: string | null;
+  heading?: string | null;
+  body?: string | null;
+  /**
+   * Shown under each product. Leave empty to hide.
+   */
+  ctaLabel?: string | null;
+  /**
+   * Optional fallback text above the grid. Used only when Heading is empty.
    */
   text?: {
     root: {
@@ -770,7 +784,7 @@ export interface ThreeItemGridBlock {
   } | null;
   layout?: ('featuredLeft' | 'featuredRight' | 'equal') | null;
   /**
-   * Show one to three products. A single product uses a featured layout.
+   * Show one to three products, in the order they should appear.
    */
   products?: (number | Product)[] | null;
   id?: string | null;
@@ -1703,6 +1717,11 @@ export interface CarouselBlockSelect<T extends boolean = true> {
  * via the `definition` "ThreeItemGridBlock_select".
  */
 export interface ThreeItemGridBlockSelect<T extends boolean = true> {
+  anchorId?: T;
+  eyebrow?: T;
+  heading?: T;
+  body?: T;
+  ctaLabel?: T;
   text?: T;
   layout?: T;
   products?: T;

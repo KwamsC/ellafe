@@ -8,9 +8,42 @@ import {
   lexicalEditor,
 } from '@payloadcms/richtext-lexical'
 
+import { anchorIdField } from '@/fields/anchorId'
+
 export const ThreeItemGrid: Block = {
   slug: 'threeItemGrid',
   fields: [
+    anchorIdField,
+    {
+      name: 'eyebrow',
+      type: 'text',
+      label: 'Eyebrow',
+      defaultValue: 'The collection',
+      admin: {
+        description: 'Short label above the heading. Shown in small capitals.',
+      },
+    },
+    {
+      name: 'heading',
+      type: 'text',
+      label: 'Heading',
+      defaultValue: 'Find your finish.',
+    },
+    {
+      name: 'body',
+      type: 'textarea',
+      label: 'Body',
+      defaultValue: 'Three quiet finishes, each made to sit beautifully beside the bag you already love.',
+    },
+    {
+      name: 'ctaLabel',
+      type: 'text',
+      label: 'Card link label',
+      defaultValue: 'View finish',
+      admin: {
+        description: 'Shown under each product. Leave empty to hide.',
+      },
+    },
     {
       name: 'text',
       type: 'richText',
@@ -27,14 +60,15 @@ export const ThreeItemGrid: Block = {
         },
       }),
       admin: {
-        description: 'Optional text above the grid. Use headings, paragraphs, and alignment.',
+        description: 'Optional fallback text above the grid. Used only when Heading is empty.',
+        condition: (_, siblingData) => !siblingData?.heading,
       },
     },
     {
       name: 'layout',
       type: 'select',
       label: 'Layout',
-      defaultValue: 'featuredLeft',
+      defaultValue: 'equal',
       options: [
         {
           label: 'Featured left',
@@ -49,13 +83,16 @@ export const ThreeItemGrid: Block = {
           value: 'equal',
         },
       ],
+      admin: {
+        hidden: true,
+      },
     },
     {
       name: 'products',
       type: 'relationship',
       admin: {
         isSortable: true,
-        description: 'Show one to three products. A single product uses a featured layout.',
+        description: 'Show one to three products, in the order they should appear.',
       },
       hasMany: true,
       label: 'Products to show',
