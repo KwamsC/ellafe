@@ -23,7 +23,6 @@ export const getImageMediaUrl = (
     return cacheTag ? `${url}?${cacheTag}` : url
   }
 
-  // Otherwise prepend client-side URL
-  const baseUrl = getClientSideURL()
-  return cacheTag ? `${baseUrl}${url}?${cacheTag}` : `${baseUrl}${url}`
+  // Keep it relative: the image optimizer only accepts uploads from this site
+  return cacheTag ? `${url}?${cacheTag}` : url
 }

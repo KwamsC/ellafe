@@ -13,13 +13,6 @@ import { getImageMediaUrl } from "@/utilities/getMediaUrl";
 
 const { breakpoints } = cssVariables;
 
-// A tiny branded placeholder while the image is loading
-const placeholderBlur =
-  "data:image/svg+xml;charset=utf-8," +
-  encodeURIComponent(
-    '<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8"><rect width="8" height="8" fill="#211a14"/></svg>',
-  );
-
 export const ImageMedia: React.FC<MediaProps> = (props) => {
   const {
     alt: altFromProps,
@@ -27,6 +20,7 @@ export const ImageMedia: React.FC<MediaProps> = (props) => {
     height: heightFromProps,
     pictureClassName,
     imgClassName,
+    preview,
     priority,
     resource,
     size: sizeFromProps,
@@ -59,10 +53,8 @@ export const ImageMedia: React.FC<MediaProps> = (props) => {
 
   const loading = loadingFromProps || (!priority ? "lazy" : undefined);
 
-  // Uploaded files are served by the Worker from R2 at /api/media/file.
-  // OpenNext only resolves relative /_next/image URLs from static assets, so those requests 404.
-  const isUploadedMedia =
-    typeof src === "string" && src.includes("/api/media/file/");
+  // Resizing would drop the animation of a GIF.
+  const unoptimized = typeof src === "string" && /\.gif(\?|$)/i.test(src);
 
   // NOTE: this is used by the browser to determine which image to download at different screen sizes
   const sizes = sizeFromProps
@@ -77,20 +69,31 @@ export const ImageMedia: React.FC<MediaProps> = (props) => {
     <picture
       className={cn(fill && "relative block h-full w-full", pictureClassName)}
     >
+      {preview && typeof src === "string" && !unoptimized ? (
+        // Under 1 KB, so it arrives well before the photo and is covered by it.
+        // eslint-disable-next-line @next/next/no-img-element
+        <img
+          alt=""
+          aria-hidden
+          className={cn(
+            "absolute inset-0 h-full w-full scale-110 blur-xl",
+            imgClassName,
+          )}
+          fetchPriority="high"
+          src={`/_next/image?url=${encodeURIComponent(src)}&w=32&q=75`}
+        />
+      ) : null}
       <NextImage
         alt={alt || ""}
         className={cn(imgClassName)}
         fill={fill}
         height={!fill ? height : undefined}
-        placeholder="blur"
-        blurDataURL={placeholderBlur}
         priority={priority}
         fetchPriority={priority ? "high" : undefined}
-        quality={100}
         loading={loading}
         sizes={sizes}
         src={src}
-        unoptimized={isUploadedMedia}
+        unoptimized={unoptimized}
         width={!fill ? width : undefined}
       />
     </picture>

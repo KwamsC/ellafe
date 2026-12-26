@@ -20,6 +20,13 @@ export default {
 
     if (!isUpload) return openNext.fetch(request, env, ctx)
 
+    // Resizing takes a second or more, so keep the result close to visitors.
+    const cacheKey = new URL(request.url)
+    cacheKey.searchParams.set('webp', String(request.headers.get('Accept')?.includes('image/webp')))
+    const cache = (caches as unknown as { default: Cache }).default
+    const cached = request.method === 'GET' ? await cache.match(cacheKey) : undefined
+    if (cached) return cached
+
     let cacheControl: string | null = null
     const ASSETS = {
       fetch: async (url: URL) => {
@@ -35,6 +42,7 @@ export default {
 
     const response = new Response(optimized.body, optimized)
     response.headers.set('Cache-Control', cacheControl)
+    if (request.method === 'GET') ctx.waitUntil(cache.put(cacheKey, response.clone()))
     return response
   },
 }

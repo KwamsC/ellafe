@@ -13,7 +13,7 @@ const nextConfig = {
         pathname: "/api/media/file/**",
       },
     ],
-    qualities: [100],
+    qualities: [75],
     remotePatterns: [
       ...[NEXT_PUBLIC_SERVER_URL /* 'https://example.com' */].map((item) => {
         const url = new URL(item);
@@ -42,4 +42,18 @@ const nextConfig = {
   redirects,
 };
 
-export default withPayload(nextConfig, { devBundleServerPackages: false });
+const payloadConfig = withPayload(nextConfig, {
+  devBundleServerPackages: false,
+});
+
+export default {
+  ...payloadConfig,
+  // Payload sends its colour-scheme headers on every route. Critical-CH makes
+  // Chrome request a first page twice, and only the admin panel uses it.
+  headers: async () =>
+    (await payloadConfig.headers()).map((entry) =>
+      entry.source === "/:path*"
+        ? { ...entry, source: "/admin/:path*" }
+        : entry,
+    ),
+};

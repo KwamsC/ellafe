@@ -22,5 +22,11 @@ export const Media: CollectionConfig = {
     // These are not supported on Workers yet due to lack of sharp
     crop: false,
     focalPoint: false,
+    // Uploads are public. Pages link to them with their last-updated time, so a
+    // replaced file gets a new URL and is not held back by this.
+    modifyResponseHeaders: ({ headers }) => {
+      headers.set('Cache-Control', 'public, max-age=604800')
+      return headers
+    },
   },
 }
