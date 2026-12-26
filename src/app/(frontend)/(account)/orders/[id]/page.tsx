@@ -4,6 +4,7 @@ import type { Metadata } from 'next'
 import { Price } from '@/components/Price'
 import { Button } from '@/components/ui/button'
 import { formatDateTime } from '@/utilities/formatDateTime'
+import { orderEmailsMatch } from '@/utilities/getOrderCustomerEmail'
 import { mergeOpenGraph } from '@/utilities/mergeOpenGraph'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
@@ -52,11 +53,6 @@ export default async function OrderPage({ params, searchParams }: PageProps) {
               equals: accessToken,
             },
           },
-          {
-            customerEmail: {
-              equals: email,
-            },
-          },
         ],
       },
       select: {
@@ -71,11 +67,7 @@ export default async function OrderPage({ params, searchParams }: PageProps) {
       },
     })
 
-    if (
-      orderResult &&
-      orderResult.customerEmail &&
-      orderResult.customerEmail === email
-    ) {
+    if (orderResult?.customerEmail && orderEmailsMatch(orderResult.customerEmail, email)) {
       order = orderResult
     }
   } catch (error) {

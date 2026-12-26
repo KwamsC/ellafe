@@ -1,8 +1,22 @@
 diff --git a/dist/endpoints/confirmOrder.js b/dist/endpoints/confirmOrder.js
-index fc2b90b30c39990ae0b4887cbebe80a1fd621bcf..caf2c1fd6219c6a14d739fa8c332c71e942dadeb 100644
+index fc2b90b30c39990ae0b4887cbebe80a1fd621bcf..65f3031c4350095bbe71c52ec6b94cbdd8e84f01 100644
 --- a/dist/endpoints/confirmOrder.js
 +++ b/dist/endpoints/confirmOrder.js
-@@ -12,31 +12,18 @@ const SETTLEMENT_WAIT_TIMEOUT_MS = 500;
+@@ -1,6 +1,11 @@
+ import { addDataAndFileToRequest, commitTransaction, initTransaction, killTransaction } from 'payload';
+-const SETTLEMENT_POLL_INTERVAL_MS = 25;
+-const SETTLEMENT_WAIT_TIMEOUT_MS = 500;
++// The browser and the Stripe webhook confirm the same payment at about the same time. The second
++// caller has to outwait the first, which also sends the order emails.
++const SETTLEMENT_POLL_INTERVAL_MS = 250;
++const SETTLEMENT_WAIT_TIMEOUT_MS = 8000;
++// D1 has no transactions, so a settlement that dies halfway leaves its transaction 'processing'.
++// After this long the next caller may take it over and finish it.
++const SETTLEMENT_LEASE_MS = 120000;
+ /**
+  * Handles the endpoint for initiating payments. We will handle checking the amount and product and variant prices here before it is sent to the payment provider.
+  * This is the first step in the payment process.
+@@ -12,31 +17,18 @@ const SETTLEMENT_WAIT_TIMEOUT_MS = 500;
          let currency = currenciesConfig.defaultCurrency;
          let cartID = data?.cartID;
          let cart = undefined;
@@ -44,7 +58,7 @@ index fc2b90b30c39990ae0b4887cbebe80a1fd621bcf..caf2c1fd6219c6a14d739fa8c332c71e
          }
          if (!cart) {
              if (cartID) {
-@@ -94,10 +81,13 @@ const SETTLEMENT_WAIT_TIMEOUT_MS = 500;
+@@ -94,10 +86,13 @@ const SETTLEMENT_WAIT_TIMEOUT_MS = 500;
              const cartCustomerEmail = 'customerEmail' in cart ? cart.customerEmail : undefined;
              const normalizedCartCustomerEmail = normalizeEmail(cartCustomerEmail);
              const normalizedSubmittedCustomerEmail = normalizeEmail(customerEmail);
@@ -60,8 +74,146 @@ index fc2b90b30c39990ae0b4887cbebe80a1fd621bcf..caf2c1fd6219c6a14d739fa8c332c71e
              shouldCommit = await initTransaction(req);
              const hadActiveTransaction = Boolean(await req.transactionID);
              let didCallFinalizeOrder = false;
+@@ -203,7 +198,8 @@ const finalizeTransactionOrder = async ({ cartID, cartsSlug, orderData, ordersSl
+     const claimedTransaction = await req.payload.db.updateOne({
+         collection: transactionsSlug,
+         data: {
+-            status: 'processing'
++            status: 'processing',
++            updatedAt: new Date().toISOString()
+         },
+         options: {
+             atomic: true
+@@ -217,9 +213,27 @@ const finalizeTransactionOrder = async ({ cartID, cartsSlug, orderData, ordersSl
+                     }
+                 },
+                 {
+-                    status: {
+-                        equals: 'pending'
+-                    }
++                    or: [
++                        {
++                            status: {
++                                equals: 'pending'
++                            }
++                        },
++                        {
++                            and: [
++                                {
++                                    status: {
++                                        equals: 'processing'
++                                    }
++                                },
++                                {
++                                    updatedAt: {
++                                        less_than: new Date(Date.now() - SETTLEMENT_LEASE_MS).toISOString()
++                                    }
++                                }
++                            ]
++                        }
++                    ]
+                 },
+                 {
+                     order: {
+@@ -261,10 +275,18 @@ const finalizeTransactionOrder = async ({ cartID, cartsSlug, orderData, ordersSl
+             }
+         }
+     });
+-    if (referencedOrders.totalDocs !== 0 || referencedOrders.docs.length !== 0) {
+-        throw new Error('An order already references the claimed transaction.');
+-    }
+-    const order = await req.payload.create({
++    // An earlier attempt got as far as creating the order. Write it again in full, because its items
++    // or emails may be missing.
++    const unfinishedOrder = referencedOrders.docs[0];
++    const order = unfinishedOrder ? await req.payload.update({
++        id: unfinishedOrder.id,
++        collection: ordersSlug,
++        context: {
++            resumedSettlement: true
++        },
++        data: orderData,
++        req
++    }) : await req.payload.create({
+         collection: ordersSlug,
+         data: {
+             ...orderData,
+@@ -286,28 +308,35 @@ const finalizeTransactionOrder = async ({ cartID, cartsSlug, orderData, ordersSl
+         },
+         req
+     });
+-    await decrementInventory({
++    const didSettle = await settleInventoryAndTransaction({
+         items: transaction.items,
++        orderID,
+         productsSlug,
+         req,
++        transactionID,
++        transactionsSlug,
+         variantsSlug
+     });
+-    await req.payload.update({
+-        id: transactionID,
+-        collection: transactionsSlug,
+-        data: {
+-            order: orderID,
+-            status: 'succeeded'
+-        },
+-        req
+-    });
++    if (!didSettle) {
++        return waitForCanonicalOrder({
++            ordersSlug,
++            req,
++            transactionID,
++            transactionsSlug
++        });
++    }
+     return order;
+ };
+-const decrementInventory = async ({ items, productsSlug, req, variantsSlug })=>{
++/**
++ * Takes the items out of stock and marks the transaction as succeeded in one D1 batch, which is
++ * atomic. Every statement requires the transaction to still be 'processing', so stock goes down
++ * exactly once however many attempts there are.
++ */ const settleInventoryAndTransaction = async ({ items, orderID, productsSlug, req, transactionID, transactionsSlug, variantsSlug })=>{
+     if (!Array.isArray(items) || items.length === 0) {
+         throw new Error('Inventory transaction items are missing or invalid.');
+     }
+-    for (const item of items){
++    const d1 = req.payload.db.binding;
++    const statements = items.map((item)=>{
+         if (!isRecord(item) || typeof item.quantity !== 'number' || !Number.isFinite(item.quantity) || item.quantity <= 0) {
+             throw new Error('Inventory item quantity is missing or invalid.');
+         }
+@@ -316,20 +345,11 @@ const decrementInventory = async ({ items, productsSlug, req, variantsSlug })=>{
+         if (!isValidDocumentID(id)) {
+             throw new Error('Inventory item target is missing or invalid.');
+         }
+-        const updatedInventory = await req.payload.db.updateOne({
+-            id,
+-            collection: hasVariant ? variantsSlug : productsSlug,
+-            data: {
+-                inventory: {
+-                    $inc: item.quantity * -1
+-                }
+-            },
+-            req
+-        });
+-        if (!updatedInventory) {
+-            throw new Error('Inventory item could not be updated.');
+-        }
+-    }
++        return d1.prepare(`UPDATE "${hasVariant ? variantsSlug : productsSlug}" SET "inventory" = "inventory" - ? WHERE "id" = ? AND EXISTS (SELECT 1 FROM "${transactionsSlug}" WHERE "id" = ? AND "status" = 'processing')`).bind(item.quantity, id, transactionID);
++    });
++    statements.push(d1.prepare(`UPDATE "${transactionsSlug}" SET "status" = 'succeeded', "order_id" = ?, "updated_at" = ? WHERE "id" = ? AND "status" = 'processing'`).bind(orderID, new Date().toISOString(), transactionID));
++    const results = await d1.batch(statements);
++    return results[results.length - 1].meta.changes === 1;
+ };
+ const waitForCanonicalOrder = async ({ ordersSlug, req, transactionID, transactionsSlug })=>{
+     const deadline = Date.now() + SETTLEMENT_WAIT_TIMEOUT_MS;
 diff --git a/dist/endpoints/initiatePayment.js b/dist/endpoints/initiatePayment.js
-index cf9db20b770811f83ca84f935f25146808cdbca2..dfd85ef36fefcc35cff00e584d181703d422c01c 100644
+index cf9db20b770811f83ca84f935f25146808cdbca2..bfd08dfc0f58ec4f7466c2dc1df14d0dffb359a0 100644
 --- a/dist/endpoints/initiatePayment.js
 +++ b/dist/endpoints/initiatePayment.js
 @@ -14,30 +14,17 @@ import { defaultProductsValidation } from '../utilities/defaultProductsValidatio
@@ -105,6 +257,100 @@ index cf9db20b770811f83ca84f935f25146808cdbca2..dfd85ef36fefcc35cff00e584d181703
          }
          if (!cart) {
              if (cartID) {
+@@ -152,50 +139,53 @@ import { defaultProductsValidation } from '../utilities/defaultProductsValidatio
+                         status: 400
+                     });
+                 }
+-                if (item.variant) {
+-                    const id = typeof item.variant === 'object' ? item.variant.id : item.variant;
+-                    const variant = await payload.findByID({
+-                        id,
+-                        collection: variantsSlug,
+-                        depth: 0,
+-                        select: {
+-                            inventory: true,
+-                            [priceField]: true
+-                        }
++            }
++            if (item.variant) {
++                const id = typeof item.variant === 'object' ? item.variant.id : item.variant;
++                const variant = await payload.findByID({
++                    id,
++                    collection: variantsSlug,
++                    depth: 0,
++                    select: {
++                        inventory: true,
++                        [priceField]: true
++                    }
++                });
++                if (!variant) {
++                    return Response.json({
++                        message: `Variant with ID ${item.variant} not found.`
++                    }, {
++                        status: 404
+                     });
+-                    if (!variant) {
+-                        return Response.json({
+-                            message: `Variant with ID ${item.variant} not found.`
+-                        }, {
+-                            status: 404
++                }
++                try {
++                    if (productsValidation) {
++                        await productsValidation({
++                            currenciesConfig,
++                            currency,
++                            product: item.product,
++                            quantity,
++                            variant
+                         });
+-                    }
+-                    try {
+-                        if (productsValidation) {
+-                            await productsValidation({
+-                                currenciesConfig,
+-                                currency,
+-                                product: item.product,
+-                                quantity,
+-                                variant
+-                            });
+-                        } else {
+-                            await defaultProductsValidation({
+-                                currenciesConfig,
+-                                currency,
+-                                product: item.product,
+-                                quantity,
+-                                variant
+-                            });
+-                        }
+-                    } catch (error) {
+-                        payload.logger.error(error, 'Error validating product or variant during payment initiation.');
+-                        return Response.json({
+-                            message: error
+-                        }, {
+-                            status: 400
++                    } else {
++                        await defaultProductsValidation({
++                            currenciesConfig,
++                            currency,
++                            product: item.product,
++                            quantity,
++                            variant
+                         });
+                     }
++                } catch (error) {
++                    payload.logger.error(error, 'Error validating product or variant during payment initiation.');
++                    return Response.json({
++                        message: error,
++                        ...error instanceof Error ? {
++                            cause: error.cause
++                        } : {}
++                    }, {
++                        status: 400
++                    });
+                 }
+             }
+         }
 diff --git a/dist/payments/adapters/stripe/confirmOrder.js b/dist/payments/adapters/stripe/confirmOrder.js
 index 14035842acc0f1fa5544d9f3825dc9dd2bac24a6..654b4630e4e51d093bccde2862ede73e3e7009df 100644
 --- a/dist/payments/adapters/stripe/confirmOrder.js
@@ -181,7 +427,7 @@ index 3be81e5c23e9d9bfe86c80a7795be9b7e435f307..57e4583789f9581fd2b8d671f0505eab
                      const msg = err instanceof Error ? err.message : JSON.stringify(err);
                      req.payload.logger.error(`Error constructing Stripe event: ${msg}`);
 diff --git a/dist/payments/adapters/stripe/initiatePayment.js b/dist/payments/adapters/stripe/initiatePayment.js
-index bb8e88044d391f4a3e960e90d523b4314fd1563c..4e5dbe21818a9c800a8f1ab0bf349bd7373889cd 100644
+index bb8e88044d391f4a3e960e90d523b4314fd1563c..e5e9f1eb5c7f5a1b6cba47d34d30e8fdfa3cd966 100644
 --- a/dist/payments/adapters/stripe/initiatePayment.js
 +++ b/dist/payments/adapters/stripe/initiatePayment.js
 @@ -24,6 +24,8 @@ export const initiatePayment = (props)=>async ({ data, req, transactionsSlug })=
@@ -216,6 +462,15 @@ index bb8e88044d391f4a3e960e90d523b4314fd1563c..4e5dbe21818a9c800a8f1ab0bf349bd7
                      amount: paymentIntent.amount,
                      billingAddress: billingAddressFromData,
                      cart: cart.id,
+@@ -95,6 +94,8 @@ export const initiatePayment = (props)=>async ({ data, req, transactionsSlug })=
+                 req
+             });
+             const returnData = {
++                // Lets the checkout page show exactly what will be charged.
++                amount: paymentIntent.amount,
+                 clientSecret: paymentIntent.client_secret || '',
+                 message: 'Payment initiated successfully',
+                 paymentIntentID: paymentIntent.id
 diff --git a/dist/payments/adapters/stripe/validateSettlement.js b/dist/payments/adapters/stripe/validateSettlement.js
 index 205e8804ed22371b2ad54530056e7908d2c4de5d..2b63c3cb7c0ecfb7089b78e4ae072c3f94cb4d1e 100644
 --- a/dist/payments/adapters/stripe/validateSettlement.js
@@ -231,3 +486,23 @@ index 205e8804ed22371b2ad54530056e7908d2c4de5d..2b63c3cb7c0ecfb7089b78e4ae072c3f
              if (key === 'product') {
                  return [
                      [
+diff --git a/dist/utilities/defaultProductsValidation.js b/dist/utilities/defaultProductsValidation.js
+index a9513a8364a521757ebed6beeedd92d12df3d7a0..4c42042b1feef1ebb53d6fb74ff60110d7c8919c 100644
+--- a/dist/utilities/defaultProductsValidation.js
++++ b/dist/utilities/defaultProductsValidation.js
+@@ -9,7 +9,14 @@ export const defaultProductsValidation = ({ currenciesConfig, currency, product,
+             throw new Error(`Variant with ID ${variant.id} does not have a price in ${currency}.`);
+         }
+         if (variant.inventory === 0 || variant.inventory && variant.inventory < quantity) {
+-            throw new Error(`Variant with ID ${variant.id} is out of stock or does not have enough inventory.`);
++            throw new Error(`Variant with ID ${variant.id} is out of stock or does not have enough inventory.`, {
++                cause: {
++                    code: OutOfStock,
++                    codes: [
++                        variant.id
++                    ]
++                }
++            });
+         }
+     } else if (product) {
+         // Validate the product's details only if the variant is not provided as it can have its own inventory and price

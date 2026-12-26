@@ -5,8 +5,8 @@ import { Price } from '@/components/Price'
 import { Button } from '@/components/ui/button'
 import { PaymentElement, useElements, useStripe } from '@stripe/react-stripe-js'
 import { useRouter } from 'next/navigation'
-import React, { useCallback, FormEvent } from 'react'
-import { useCart, usePayments } from '@payloadcms/plugin-ecommerce/client/react'
+import React, { FormEvent } from 'react'
+import { confirmOrderPath } from '@/components/checkout/confirmOrderPath'
 import { Address } from '@/payload-types'
 import { getClientSideURL } from '@/utilities/getURL'
 
@@ -29,120 +29,59 @@ export const CheckoutForm: React.FC<Props> = ({
   const [error, setError] = React.useState<null | string>(null)
   const [isLoading, setIsLoading] = React.useState(false)
   const router = useRouter()
-  const { clearCart } = useCart()
-  const { confirmOrder } = usePayments()
 
   const resetPaymentState = () => {
     setIsLoading(false)
     setProcessingPayment(false)
   }
 
-  const handleSubmit = useCallback(
-    async (e: FormEvent) => {
-      e.preventDefault()
-      setError(null)
-      setIsLoading(true)
-      setProcessingPayment(true)
+  const handleSubmit = async (e: FormEvent) => {
+    e.preventDefault()
+    if (!stripe || !elements) return
 
-      if (stripe && elements) {
-        try {
-          const returnUrl = `${getClientSideURL()}/checkout/confirm-order${customerEmail ? `?email=${encodeURIComponent(customerEmail)}` : ''}`
+    setError(null)
+    setIsLoading(true)
+    setProcessingPayment(true)
 
-          const { error: stripeError, paymentIntent } = await stripe.confirmPayment({
-            confirmParams: {
-              return_url: returnUrl,
-              payment_method_data: {
-                billing_details: {
-                  email: customerEmail,
-                  phone: billingAddress?.phone,
-                  address: {
-                    line1: billingAddress?.addressLine1,
-                    line2: billingAddress?.addressLine2,
-                    city: billingAddress?.city,
-                    state: billingAddress?.state,
-                    postal_code: billingAddress?.postalCode,
-                    country: billingAddress?.country,
-                  },
-                },
+    try {
+      const { error: stripeError, paymentIntent } = await stripe.confirmPayment({
+        confirmParams: {
+          return_url: `${getClientSideURL()}/checkout/confirm-order`,
+          payment_method_data: {
+            billing_details: {
+              email: customerEmail,
+              phone: billingAddress?.phone,
+              address: {
+                line1: billingAddress?.addressLine1,
+                line2: billingAddress?.addressLine2,
+                city: billingAddress?.city,
+                state: billingAddress?.state,
+                postal_code: billingAddress?.postalCode,
+                country: billingAddress?.country,
               },
             },
-            elements,
-            redirect: 'if_required',
-          })
+          },
+        },
+        elements,
+        redirect: 'if_required',
+      })
 
-          if (paymentIntent && paymentIntent.status === 'succeeded') {
-            try {
-              const confirmResult = await confirmOrder('stripe', {
-                additionalData: {
-                  paymentIntentID: paymentIntent.id,
-                  ...(customerEmail ? { customerEmail } : {}),
-                },
-              })
+      // Stripe answers with an error when this payment already went through in an earlier attempt.
+      const paid = paymentIntent ?? stripeError?.payment_intent
 
-              if (
-                confirmResult &&
-                typeof confirmResult === 'object' &&
-                'orderID' in confirmResult &&
-                confirmResult.orderID
-              ) {
-                const accessToken =
-                  'accessToken' in confirmResult ? (confirmResult.accessToken as string) : ''
-                const queryParams = new URLSearchParams()
-
-                if (customerEmail) {
-                  queryParams.set('email', customerEmail)
-                }
-                if (accessToken) {
-                  queryParams.set('accessToken', accessToken)
-                }
-
-                const queryString = queryParams.toString()
-                const redirectUrl = `/orders/${confirmResult.orderID}${queryString ? `?${queryString}` : ''}`
-
-                clearCart()
-                router.push(redirectUrl)
-                return
-              }
-
-              setError('Payment succeeded, but the order could not be confirmed. Please contact us.')
-              resetPaymentState()
-            } catch (err) {
-              const msg = err instanceof Error ? err.message : 'Something went wrong.'
-              setError(`Error while confirming order: ${msg}`)
-              resetPaymentState()
-            }
-          } else if (stripeError?.message) {
-            setError(stripeError.message)
-            resetPaymentState()
-          } else {
-            resetPaymentState()
-          }
-        } catch (err) {
-          const msg = err instanceof Error ? err.message : 'Something went wrong.'
-          setError(`Error while submitting payment: ${msg}`)
-          resetPaymentState()
-        }
-      } else {
-        resetPaymentState()
+      if (paid?.status === 'succeeded' || paid?.status === 'processing') {
+        router.push(confirmOrderPath(paid))
+        return
       }
-    },
-    [
-      setProcessingPayment,
-      stripe,
-      elements,
-      customerEmail,
-      billingAddress?.phone,
-      billingAddress?.addressLine1,
-      billingAddress?.addressLine2,
-      billingAddress?.city,
-      billingAddress?.state,
-      billingAddress?.postalCode,
-      billingAddress?.country,
-      confirmOrder,
-      clearCart,
-      router,
-    ],
-  )
+
+      setError(stripeError?.message ?? 'The payment was not completed. Please try again.')
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Something went wrong.'
+      setError(`Error while submitting payment: ${msg}`)
+    }
+
+    resetPaymentState()
+  }
 
   return (
     <form aria-busy={isLoading} onSubmit={handleSubmit}>

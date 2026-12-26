@@ -56,7 +56,9 @@ export const sendOrderConfirmationEmails: CollectionAfterChangeHook<Order> = asy
 }) => {
   if (req.context.skipOrderEmails) return doc
   if (doc.status !== 'processing') return doc
-  if (previousDoc?.status === 'processing') return doc
+  // Set by the plugin patch when it finishes an order whose first attempt died, possibly before
+  // these emails went out.
+  if (previousDoc?.status === 'processing' && !req.context.resumedSettlement) return doc
 
   try {
     const order = await req.payload.findByID({

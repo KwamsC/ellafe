@@ -16,6 +16,7 @@ import { cssVariables } from '@/cssVariables'
 import { CheckoutForm } from '@/components/forms/CheckoutForm'
 import { useCart, usePayments } from '@payloadcms/plugin-ecommerce/client/react'
 import { CheckoutOrderSummary } from '@/components/checkout/CheckoutOrderSummary'
+import { confirmOrderPath } from '@/components/checkout/confirmOrderPath'
 import { CheckoutProgress, type CheckoutStep } from '@/components/checkout/CheckoutProgress'
 import { Address, Cart } from '@/payload-types'
 import { Checkbox } from '@/components/ui/checkbox'
@@ -28,6 +29,23 @@ import { LoadingSpinner } from '@/components/LoadingSpinner'
 const apiKey = `${process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY}`
 const stripe = loadStripe(apiKey)
 
+/** Identifies what a payment is for, so that a payment for another bag is never offered. */
+const getBagKey = (cart?: Cart) =>
+  JSON.stringify([
+    cart?.subtotal,
+    cart?.items?.map(({ product, quantity, variant }) => [
+      typeof product === 'object' ? product?.id : product,
+      typeof variant === 'object' ? variant?.id : variant,
+      quantity,
+    ]),
+  ])
+
+type PaymentData = {
+  amount: number
+  bagKey: string
+  clientSecret: string
+}
+
 const isValidEmail = (value: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.trim())
 
 export const CheckoutPage: React.FC = () => {
@@ -36,23 +54,26 @@ export const CheckoutPage: React.FC = () => {
   const [error, setError] = useState<null | string>(null)
   const { theme } = useTheme()
   const [email, setEmail] = useState('')
-  const [paymentData, setPaymentData] = useState<null | Record<string, unknown>>(null)
+  const [paymentData, setPaymentData] = useState<null | PaymentData>(null)
   const [isInitiatingPayment, setIsInitiatingPayment] = useState(false)
   const { initiatePayment } = usePayments()
   const [shippingAddress, setShippingAddress] = useState<Partial<Address>>()
   const [billingAddress, setBillingAddress] = useState<Partial<Address>>()
   const [billingAddressSameAsShipping, setBillingAddressSameAsShipping] = useState(true)
   const [isProcessingPayment, setProcessingPayment] = useState(false)
+  // Survives the payment form being closed, to check that payment before starting another.
+  const lastClientSecret = useRef<null | string>(null)
   const paymentHeadingRef = useRef<HTMLHeadingElement>(null)
 
   const cartIsEmpty = !cart || !cart.items || !cart.items.length
+  const bagKey = getBagKey(cart)
   const contactEmail = email.trim()
   const contactReady = isValidEmail(email)
   const deliveryReady = Boolean(
     shippingAddress && (billingAddressSameAsShipping || billingAddress),
   )
   const canGoToPayment = contactReady && deliveryReady
-  const paymentReady = Boolean(paymentData?.['clientSecret'])
+  const paymentReady = Boolean(paymentData)
 
   const currentStep: CheckoutStep = paymentReady ? 'payment' : contactReady ? 'delivery' : 'contact'
 
@@ -64,23 +85,47 @@ export const CheckoutPage: React.FC = () => {
     }
   }, [paymentReady])
 
+  useEffect(() => {
+    if (paymentData && paymentData.bagKey !== bagKey && !isProcessingPayment) {
+      setPaymentData(null)
+      setError('Your bag has changed. Please continue to payment again for the new total.')
+    }
+  }, [bagKey, isProcessingPayment, paymentData])
+
   const initiatePaymentIntent = useCallback(
     async (paymentID: string) => {
       setError(null)
       setIsInitiatingPayment(true)
 
       try {
+        if (lastClientSecret.current) {
+          const { error: stripeError, paymentIntent } = await (
+            await stripe
+          ).retrievePaymentIntent(lastClientSecret.current)
+
+          if (stripeError) throw stripeError
+          if (paymentIntent.status === 'succeeded' || paymentIntent.status === 'processing') {
+            router.push(confirmOrderPath(paymentIntent))
+            return
+          }
+        }
+
         const nextPaymentData = (await initiatePayment(paymentID, {
           additionalData: {
             ...(contactEmail ? { customerEmail: contactEmail } : {}),
             billingAddress: billingAddressSameAsShipping ? shippingAddress : billingAddress,
             shippingAddress,
           },
-        })) as Record<string, unknown>
+        })) as Omit<PaymentData, 'bagKey'>
 
-        if (nextPaymentData) {
-          setPaymentData(nextPaymentData)
+        lastClientSecret.current = nextPaymentData.clientSecret
+
+        if (nextPaymentData.amount !== cart.subtotal) {
+          setError('Your bag was changed in another window. Please reload this page to see it.')
+          return
         }
+
+        setPaymentData({ ...nextPaymentData, bagKey })
       } catch (caughtError) {
         let errorMessage = 'An error occurred while initiating payment.'
 
@@ -99,7 +144,16 @@ export const CheckoutPage: React.FC = () => {
         setIsInitiatingPayment(false)
       }
     },
-    [billingAddress, billingAddressSameAsShipping, contactEmail, initiatePayment, shippingAddress],
+    [
+      bagKey,
+      billingAddress,
+      billingAddressSameAsShipping,
+      cart?.subtotal,
+      contactEmail,
+      initiatePayment,
+      router,
+      shippingAddress,
+    ],
   )
 
   const paymentAppearance = useMemo(
@@ -319,33 +373,21 @@ export const CheckoutPage: React.FC = () => {
             )}
 
             {!paymentReady && error && (
-              <div className="mt-6">
-                <Message className="my-0 mb-4" error={error} />
-                <Button
-                  onClick={(event) => {
-                    event.preventDefault()
-                    router.refresh()
-                  }}
-                  type="button"
-                  variant="outline"
-                >
-                  Try again
-                </Button>
-              </div>
+              <Message className="mt-6 mb-0" error={error} />
             )}
 
             <Suspense fallback={<React.Fragment />}>
-              {paymentData && paymentData?.['clientSecret'] && (
+              {paymentData && (
                 <Elements
                   options={{
                     appearance: paymentAppearance,
-                    clientSecret: paymentData['clientSecret'] as string,
+                    clientSecret: paymentData.clientSecret,
                   }}
                   stripe={stripe}
                 >
                   <div className="flex flex-col gap-6">
                     <CheckoutForm
-                      amount={cart.subtotal || 0}
+                      amount={paymentData.amount}
                       billingAddress={
                         billingAddressSameAsShipping ? shippingAddress : billingAddress
                       }

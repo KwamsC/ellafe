@@ -18,6 +18,7 @@ import { getServerSideURL } from '@/utilities/getURL'
 import { ProductsCollection } from '@/collections/Products'
 import { brandFormEmails } from '@/emails/formSubmission'
 import { sendOrderConfirmationEmails } from '@/hooks/sendOrderConfirmationEmails'
+import { settlePaidOrder } from '@/hooks/settlePaidOrder'
 import { currencies } from '@/lib/currencies'
 import { adminOnlyFieldAccess } from '@/access/adminOnlyFieldAccess'
 import { adminOrPublishedStatus } from '@/access/adminOrPublishedStatus'
@@ -171,6 +172,9 @@ export const plugins: Plugin[] = [
           secretKey: process.env.STRIPE_SECRET_KEY || '',
           publishableKey: process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY || '',
           webhookSecret: process.env.STRIPE_WEBHOOKS_SIGNING_SECRET || '',
+          webhooks: {
+            'payment_intent.succeeded': settlePaidOrder,
+          },
         }),
       ],
     },
