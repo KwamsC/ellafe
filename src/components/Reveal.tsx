@@ -22,21 +22,18 @@ export const Reveal: React.FC<RevealProps> = ({
 }) => {
   const reduceMotion = useReducedMotion()
 
-  if (reduceMotion) {
-    return <div className={className}>{children}</div>
-  }
+  // The server cannot know the visitor's motion setting and always sends the
+  // hidden start state, so reduced motion must still move to the visible one.
+  const visible = { opacity: 1, y: 0 }
 
   return (
     <motion.div
+      animate={reduceMotion ? visible : undefined}
       className={className}
       initial={{ opacity: 0, y }}
-      transition={{
-        duration,
-        delay,
-        ease: [0.22, 1, 0.36, 1],
-      }}
+      transition={reduceMotion ? { duration: 0 } : { duration, delay, ease: [0.22, 1, 0.36, 1] }}
       viewport={{ once, margin: '0px 0px -12% 0px' }}
-      whileInView={{ opacity: 1, y: 0 }}
+      whileInView={reduceMotion ? undefined : visible}
     >
       {children}
     </motion.div>

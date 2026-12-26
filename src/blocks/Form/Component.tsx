@@ -54,7 +54,8 @@ export const FormBlock: React.FC<
 
         const dataToSend = Object.entries(data).map(([name, value]) => ({
           field: name,
-          value,
+          // Submissions are stored as text, so checkboxes need a readable value
+          value: typeof value === 'boolean' ? (value ? 'Yes' : 'No') : value,
         }))
 
         loadingTimerID = setTimeout(() => {

@@ -40,7 +40,7 @@ export const getCheckoutLineItem = (item: CartItem): CheckoutLineItem | null => 
       })
     })
 
-    if (imageVariant && typeof imageVariant.image === 'object') {
+    if (imageVariant?.image && typeof imageVariant.image === 'object') {
       image = imageVariant.image
     }
   }

@@ -1,7 +1,9 @@
 import type { Media, Product } from '@/payload-types'
 
 export const getProductImage = (product: Partial<Product> | null | undefined): Media | undefined => {
-  const galleryImage = product?.gallery?.find((entry) => typeof entry.image === 'object')?.image
+  const galleryImage = product?.gallery?.find(
+    (entry) => entry.image && typeof entry.image === 'object',
+  )?.image
   if (galleryImage && typeof galleryImage === 'object') return galleryImage
 
   const metaImage = product?.meta?.image

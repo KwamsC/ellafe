@@ -66,7 +66,7 @@ export function CartModal() {
             </Button>
           </div>
         ) : (
-          <div className="flex grow flex-col px-6">
+          <div className="flex min-h-0 grow flex-col px-6">
             <ul className="grow overflow-auto">
               {cart?.items?.map((item, i) => {
                 const product = item.product;
@@ -115,7 +115,10 @@ export function CartModal() {
                     return hasMatch;
                   });
 
-                  if (imageVariant && typeof imageVariant.image === "object") {
+                  if (
+                    imageVariant?.image &&
+                    typeof imageVariant.image === "object"
+                  ) {
                     image = imageVariant.image;
                   }
                 }
