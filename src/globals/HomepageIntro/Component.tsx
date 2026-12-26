@@ -14,6 +14,12 @@ const mediaFileUrl = (media: Media | null | undefined) => {
   return `/api/media/file/${media.filename}`
 }
 
+const isBrowserMp4 = (media: Media) => {
+  const mime = media.mimeType || ''
+  const filename = media.filename?.toLowerCase() || ''
+  return mime === 'video/mp4' || filename.endsWith('.mp4')
+}
+
 export async function HomepageIntroOverlay() {
   const data: HomepageIntro = await getCachedGlobal('homepageIntro', 1)()
 
@@ -21,20 +27,23 @@ export async function HomepageIntroOverlay() {
 
   const video = isMedia(data?.video) ? data.video : null
   const poster = isMedia(data?.poster) ? data.poster : null
-  const videoSrc =
-    video?.mimeType?.includes('video') && mediaFileUrl(video) ? mediaFileUrl(video)! : FALLBACK_VIDEO
+  const cmsVideoUrl = video && isBrowserMp4(video) ? mediaFileUrl(video) : null
+  const videoSrc = cmsVideoUrl || FALLBACK_VIDEO
   const posterSrc =
     poster?.mimeType?.includes('image') && mediaFileUrl(poster)
       ? mediaFileUrl(poster)
       : FALLBACK_POSTER
 
   return (
-    <CinematicIntro
-      posterSrc={posterSrc}
-      skipLabel={data?.skipLabel}
-      videoSrc={videoSrc}
-      videoType={video?.mimeType || 'video/mp4'}
-      wordmark={data?.wordmark ?? "ELLA'FÉ"}
-    />
+    <>
+      <link as="image" fetchPriority="high" href={posterSrc} rel="preload" />
+      <CinematicIntro
+        posterSrc={posterSrc}
+        skipLabel={data?.skipLabel}
+        videoSrc={videoSrc}
+        videoType="video/mp4"
+        wordmark={data?.wordmark ?? "ELLA'FÉ"}
+      />
+    </>
   )
 }

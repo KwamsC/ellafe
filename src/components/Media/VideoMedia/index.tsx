@@ -9,38 +9,36 @@ import { getMediaURL } from '@/utilities/getMediaUrl'
 
 export const VideoMedia: React.FC<MediaProps> = (props) => {
   const { onClick, resource, videoClassName } = props
-  const [isLoaded, setIsLoaded] = useState(false)
   const videoRef = useRef<HTMLVideoElement>(null)
+  const [canLoad, setCanLoad] = useState(false)
   const videoUrl =
     resource && typeof resource === 'object' ? getMediaURL(resource.filename) : ''
 
-  // Handle video loading and playing
   useEffect(() => {
-    const { current: video } = videoRef
-    if (video && videoUrl) {
-      const handleLoadedData = () => {
-        setIsLoaded(true)
-        // Ensure video plays after loading
-        video.play().catch((error) => {
-          console.warn('Video autoplay failed:', error)
-        })
-      }
-
-      video.addEventListener('loadeddata', handleLoadedData)
-
-      // Check if video is already loaded
-      if (video.readyState >= 2) {
-        setIsLoaded(true)
-        video.play().catch((error) => {
-          console.warn('Video autoplay failed:', error)
-        })
-      }
-
-      return () => {
-        video.removeEventListener('loadeddata', handleLoadedData)
-      }
+    const introState = document.documentElement.dataset.intro
+    if (introState !== 'active') {
+      setCanLoad(true)
+      return
     }
-  }, [videoUrl])
+
+    const interval = window.setInterval(() => {
+      if (document.documentElement.dataset.intro !== 'active') {
+        setCanLoad(true)
+        window.clearInterval(interval)
+      }
+    }, 120)
+
+    return () => window.clearInterval(interval)
+  }, [])
+
+  useEffect(() => {
+    const video = videoRef.current
+    if (!canLoad || !video || !videoUrl) return
+
+    video.play().catch(() => {
+      // Autoplay can fail in Low Power Mode; the first frame still shows.
+    })
+  }, [canLoad, videoUrl])
 
   if (!resource || typeof resource !== 'object' || !videoUrl) {
     return null
@@ -48,21 +46,17 @@ export const VideoMedia: React.FC<MediaProps> = (props) => {
 
   return (
     <video
-      autoPlay
-      className={cn(
-        'opacity-0 transition-opacity duration-1000',
-        isLoaded && 'opacity-100',
-        videoClassName,
-      )}
+      autoPlay={canLoad}
+      className={cn('h-full w-full object-cover', videoClassName)}
       controls={false}
-      preload="auto"
+      preload={canLoad ? 'metadata' : 'none'}
       loop
       muted
       onClick={onClick}
       playsInline
       ref={videoRef}
     >
-      <source src={videoUrl} />
+      {canLoad ? <source src={videoUrl} /> : null}
     </video>
   )
 }

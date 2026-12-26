@@ -33,7 +33,7 @@ export const MediumImpactHero: React.FC<Page['hero']> = ({ links, media, richTex
       <div className="container">
         {media && typeof media === 'object' && (
           <div className="relative aspect-16/9 overflow-hidden bg-linen">
-            <Media fill imgClassName="object-cover" priority resource={media} />
+            <Media fill imgClassName="object-cover" priority resource={media} size="100vw" />
           </div>
         )}
       </div>

@@ -31,7 +31,7 @@ export const HomepageIntro: GlobalConfig = {
       },
       admin: {
         description:
-          'Optional. Upload a short muted MP4 in Media, then choose it here. If empty, the existing homepage intro film is used.',
+          'Optional. Upload a short muted H.264 MP4 in Media, then choose it here. MOV/HEVC files are skipped in favour of the optimized homepage film.',
         condition: (_, siblingData) => siblingData?.enabled !== false,
       },
     },

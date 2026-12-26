@@ -120,7 +120,6 @@ export function CartModal() {
                             className="h-full w-full object-cover"
                             height={96}
                             src={image.url}
-                            unoptimized={image.url.includes('/api/media/file/')}
                             width={80}
                           />
                         )}
