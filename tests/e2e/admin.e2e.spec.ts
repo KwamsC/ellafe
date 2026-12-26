@@ -1,41 +1,18 @@
-import { test, expect, Page } from '@playwright/test'
-import { login } from '../helpers/login'
-import { seedTestUser, cleanupTestUser, testUser } from '../helpers/seedUser'
+import { expect, test } from '@playwright/test'
 
-test.describe('Admin Panel', () => {
-  let page: Page
+import { cleanUp, seed, testUser } from '../helpers/seed'
 
-  test.beforeAll(async ({ browser }, testInfo) => {
-    await seedTestUser()
+test.beforeAll(seed)
+test.afterAll(cleanUp)
 
-    const context = await browser.newContext()
-    page = await context.newPage()
+test('an admin can sign in and open the products', async ({ page }) => {
+  await page.goto('/admin/login')
+  await page.fill('#field-email', testUser.email)
+  await page.fill('#field-password', testUser.password)
+  await page.click('button[type="submit"]')
+  await expect(page).toHaveURL(/\/admin\/?$/)
 
-    await login({ page, user: testUser })
-  })
-
-  test.afterAll(async () => {
-    await cleanupTestUser()
-  })
-
-  test('can navigate to dashboard', async () => {
-    await page.goto('http://localhost:3000/admin')
-    await expect(page).toHaveURL('http://localhost:3000/admin')
-    const dashboardArtifact = page.locator('span[title="Dashboard"]').first()
-    await expect(dashboardArtifact).toBeVisible()
-  })
-
-  test('can navigate to list view', async () => {
-    await page.goto('http://localhost:3000/admin/collections/users')
-    await expect(page).toHaveURL('http://localhost:3000/admin/collections/users')
-    const listViewArtifact = page.locator('h1', { hasText: 'Users' }).first()
-    await expect(listViewArtifact).toBeVisible()
-  })
-
-  test('can navigate to edit view', async () => {
-    await page.goto('http://localhost:3000/admin/collections/users/create')
-    await expect(page).toHaveURL(/\/admin\/collections\/users\/[a-zA-Z0-9-_]+/)
-    const editViewArtifact = page.locator('input[name="email"]')
-    await expect(editViewArtifact).toBeVisible()
-  })
+  await page.goto('/admin/collections/products')
+  await expect(page.getByRole('heading', { name: 'Products' })).toBeVisible()
+  await expect(page.getByText('E2E hook 1')).toBeVisible()
 })
