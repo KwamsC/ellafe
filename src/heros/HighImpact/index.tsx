@@ -21,7 +21,7 @@ export const HighImpactHero: React.FC<Page["hero"]> = ({
 
   return (
     <div
-      className="hero-high-impact relative isolate -mt-22 flex min-h-[88vh] items-end overflow-hidden text-paper md:min-h-screen"
+      className="hero-high-impact relative isolate -mt-22 flex min-h-[88vh] items-end overflow-hidden bg-night text-paper md:min-h-screen"
       data-theme="dark"
     >
       <div className="absolute inset-0 z-0">
@@ -29,6 +29,7 @@ export const HighImpactHero: React.FC<Page["hero"]> = ({
           <Media
             resource={media}
             fill
+            preview
             priority
             size="100vw"
             videoClassName="absolute inset-0 h-full w-full object-cover"
