@@ -17,6 +17,8 @@ import { r2Storage } from '@payloadcms/storage-r2'
 import { getServerSideURL } from '@/utilities/getURL'
 import { ProductsCollection } from '@/collections/Products'
 import { brandFormEmails } from '@/emails/formSubmission'
+import { guardPaymentStart } from '@/endpoints/guardPaymentStart'
+import { reopenEmptiedCart } from '@/hooks/reopenEmptiedCart'
 import { sendOrderConfirmationEmails } from '@/hooks/sendOrderConfirmationEmails'
 import { settlePaidOrder } from '@/hooks/settlePaidOrder'
 import { currencies } from '@/lib/currencies'
@@ -131,6 +133,15 @@ export const plugins: Plugin[] = [
       slug: 'users',
     },
     currencies,
+    carts: {
+      cartsCollectionOverride: ({ defaultCollection }) => ({
+        ...defaultCollection,
+        hooks: {
+          ...defaultCollection.hooks,
+          beforeChange: [...(defaultCollection.hooks?.beforeChange ?? []), reopenEmptiedCart],
+        },
+      }),
+    },
     orders: {
       ordersCollectionOverride: ({ defaultCollection }) => ({
         ...defaultCollection,
@@ -182,6 +193,8 @@ export const plugins: Plugin[] = [
       productsCollectionOverride: ProductsCollection,
     },
   }),
+  // Wraps an endpoint of the ecommerce plugin, so it has to come after it
+  guardPaymentStart,
 ]
 
 // Adapted from https://github.com/opennextjs/opennextjs-cloudflare/blob/d00b3a13e42e65aad76fba41774815726422cc39/packages/cloudflare/src/api/cloudflare-context.ts#L328C36-L328C46

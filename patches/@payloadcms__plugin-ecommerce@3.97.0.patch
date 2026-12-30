@@ -1,5 +1,5 @@
 diff --git a/dist/endpoints/confirmOrder.js b/dist/endpoints/confirmOrder.js
-index fc2b90b30c39990ae0b4887cbebe80a1fd621bcf..65f3031c4350095bbe71c52ec6b94cbdd8e84f01 100644
+index fc2b90b30c39990ae0b4887cbebe80a1fd621bcf..02903b0a4ce375c0dfe825249570f92fe8754f64 100644
 --- a/dist/endpoints/confirmOrder.js
 +++ b/dist/endpoints/confirmOrder.js
 @@ -1,6 +1,11 @@
@@ -138,7 +138,7 @@ index fc2b90b30c39990ae0b4887cbebe80a1fd621bcf..65f3031c4350095bbe71c52ec6b94cbd
          collection: ordersSlug,
          data: {
              ...orderData,
-@@ -286,28 +308,35 @@ const finalizeTransactionOrder = async ({ cartID, cartsSlug, orderData, ordersSl
+@@ -286,28 +308,38 @@ const finalizeTransactionOrder = async ({ cartID, cartsSlug, orderData, ordersSl
          },
          req
      });
@@ -176,17 +176,20 @@ index fc2b90b30c39990ae0b4887cbebe80a1fd621bcf..65f3031c4350095bbe71c52ec6b94cbd
 + * Takes the items out of stock and marks the transaction as succeeded in one D1 batch, which is
 + * atomic. Every statement requires the transaction to still be 'processing', so stock goes down
 + * exactly once however many attempts there are.
++ *
++ * The latest version is updated too, because the admin panel edits that one. Otherwise the next save
++ * of the product would put the sold stock back.
 + */ const settleInventoryAndTransaction = async ({ items, orderID, productsSlug, req, transactionID, transactionsSlug, variantsSlug })=>{
      if (!Array.isArray(items) || items.length === 0) {
          throw new Error('Inventory transaction items are missing or invalid.');
      }
 -    for (const item of items){
 +    const d1 = req.payload.db.binding;
-+    const statements = items.map((item)=>{
++    const statements = items.flatMap((item)=>{
          if (!isRecord(item) || typeof item.quantity !== 'number' || !Number.isFinite(item.quantity) || item.quantity <= 0) {
              throw new Error('Inventory item quantity is missing or invalid.');
          }
-@@ -316,20 +345,11 @@ const decrementInventory = async ({ items, productsSlug, req, variantsSlug })=>{
+@@ -316,20 +348,19 @@ const decrementInventory = async ({ items, productsSlug, req, variantsSlug })=>{
          if (!isValidDocumentID(id)) {
              throw new Error('Inventory item target is missing or invalid.');
          }
@@ -204,11 +207,19 @@ index fc2b90b30c39990ae0b4887cbebe80a1fd621bcf..65f3031c4350095bbe71c52ec6b94cbd
 -            throw new Error('Inventory item could not be updated.');
 -        }
 -    }
-+        return d1.prepare(`UPDATE "${hasVariant ? variantsSlug : productsSlug}" SET "inventory" = "inventory" - ? WHERE "id" = ? AND EXISTS (SELECT 1 FROM "${transactionsSlug}" WHERE "id" = ? AND "status" = 'processing')`).bind(item.quantity, id, transactionID);
++        const table = hasVariant ? variantsSlug : productsSlug;
++        const isProcessing = `EXISTS (SELECT 1 FROM "${transactionsSlug}" WHERE "id" = ? AND "status" = 'processing')`;
++        return [
++            d1.prepare(`UPDATE "${table}" SET "inventory" = "inventory" - ? WHERE "id" = ? AND ${isProcessing} RETURNING "inventory"`).bind(item.quantity, id, transactionID),
++            d1.prepare(`UPDATE "_${table}_v" SET "version_inventory" = "version_inventory" - ? WHERE "parent_id" = ? AND "latest" = 1 AND ${isProcessing}`).bind(item.quantity, id, transactionID)
++        ];
 +    });
 +    statements.push(d1.prepare(`UPDATE "${transactionsSlug}" SET "status" = 'succeeded', "order_id" = ?, "updated_at" = ? WHERE "id" = ? AND "status" = 'processing'`).bind(orderID, new Date().toISOString(), transactionID));
 +    const results = await d1.batch(statements);
-+    return results[results.length - 1].meta.changes === 1;
++    const didSettle = results[results.length - 1].meta.changes === 1;
++    // Two buyers can pay for the last piece at the same time. The caller warns the shop about it.
++    req.context.oversold = didSettle && results.some(({ results: rows })=>rows?.[0]?.inventory < 0);
++    return didSettle;
  };
  const waitForCanonicalOrder = async ({ ordersSlug, req, transactionID, transactionsSlug })=>{
      const deadline = Date.now() + SETTLEMENT_WAIT_TIMEOUT_MS;

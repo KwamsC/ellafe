@@ -1,6 +1,23 @@
 import { createLocalReq, type Payload, type PayloadRequest } from 'payload'
 import type Stripe from 'stripe'
 
+import { oversoldNotification } from '@/emails/orders'
+
+/** Two buyers can pay for the last piece at the same time, and only the shop can put that right. */
+const warnShop = async (payload: Payload, orderID: number): Promise<void> => {
+  const msg = `Order ${orderID} is paid, but there was not enough stock for it`
+  payload.logger.error({ msg })
+
+  try {
+    await payload.sendEmail({
+      ...oversoldNotification(orderID),
+      to: process.env.ORDER_NOTIFICATION_EMAIL,
+    })
+  } catch (err) {
+    payload.logger.error({ err, msg: `Failed to warn the shop: ${msg}` })
+  }
+}
+
 /**
  * Creates the order for a successful payment, or finds it if it already exists. Returns null when
  * this shop did not start the payment.
@@ -53,6 +70,9 @@ export const settlePayment = async (
     accessToken: string
     orderID: number
   }
+
+  // Set by the plugin patch, and only for the caller that took the items out of stock.
+  if (req.context.oversold) await warnShop(payload, orderID)
 
   return { accessToken, customerEmail: transaction.customerEmail, orderID }
 }

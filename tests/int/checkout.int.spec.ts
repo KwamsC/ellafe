@@ -1,6 +1,7 @@
 import { confirmPayment } from '@/components/checkout/confirmPayment'
 import { sendOrderAccessEmail } from '@/components/forms/FindOrderForm/sendOrderAccessEmail'
 import { migrations } from '@/migrations'
+import type { Product } from '@/payload-types'
 import config from '@payload-config'
 import { getPayload, handleEndpoints, type Migration, type Payload } from 'payload'
 import Stripe from 'stripe'
@@ -24,7 +25,7 @@ const post = (path: string, body: object | string, headers: Record<string, strin
     }),
   })
 
-const createProduct = async (inventory: number) => {
+const createProduct = async (inventory: number, data: Partial<Product> = {}) => {
   const product = await payload.create({
     collection: 'products',
     context: { disableRevalidate: true },
@@ -35,27 +36,49 @@ const createProduct = async (inventory: number) => {
       priceInEUREnabled: true,
       slug: `hook-${crypto.randomUUID()}`,
       title: 'Hook',
+      ...data,
     },
   })
   return product.id
 }
 
-/** Fills a guest bag and presses "Continue to payment", as the checkout page does. */
-const startPayment = async (quantity = 1) => {
-  const cart = (await (
-    await post('/carts', { currency: 'EUR', items: [{ product: productID, quantity }] })
-  ).json()) as { doc: { id: number; secret: string } }
+const address = {
+  addressLine1: 'Dam 1',
+  city: 'Amsterdam',
+  country: 'NL',
+  firstName: 'Test',
+  lastName: 'Buyer',
+  postalCode: '1012 JS',
+}
+type Bag = { id: number; secret: string }
 
+const fillBag = async (items: { product: number; quantity: number }[]) => {
+  const response = await post('/carts', { currency: 'EUR', items })
+  return ((await response.json()) as { doc: Bag }).doc
+}
+
+const continueToPayment = async ({ id, secret }: Bag, shippingAddress: object = address) => {
   const response = await post('/payments/stripe/initiate', {
-    cartID: cart.doc.id,
+    cartID: id,
     currency: 'EUR',
     customerEmail: 'Buyer@Example.com',
-    secret: cart.doc.secret,
-    shippingAddress: { city: 'Amsterdam', country: 'NL', firstName: 'Test' },
+    secret,
+    shippingAddress,
   })
-  const result = (await response.json()) as { amount: number; paymentIntentID: string }
+  const result = (await response.json()) as {
+    amount?: number
+    cause?: { code: string }
+    payment?: { client_secret: string; id: string }
+    paymentIntentID?: string
+  }
+  return { ...result, status: response.status }
+}
 
-  return { ...result, cartID: cart.doc.id, status: response.status }
+/** Fills a guest bag and presses "Continue to payment", as the checkout page does. */
+const startPayment = async (quantity = 1) => {
+  const bag = await fillBag([{ product: productID, quantity }])
+
+  return { ...(await continueToPayment(bag)), bag }
 }
 
 const sendWebhook = async (paymentID: string, secret = 'whsec_fake') => {
@@ -114,6 +137,157 @@ describe('starting a payment', () => {
 
     expect(status).toBe(400)
     expect(payments.size).toBe(before)
+  })
+
+  it('counts lines of the same product together', async () => {
+    const line = { product: productID, quantity: 3 }
+    const { cause, status } = await continueToPayment(await fillBag([line, line]))
+
+    expect(status).toBe(400)
+    expect(cause.code).toBe('OutOfStock')
+  })
+
+  it('refuses part of an item', async () => {
+    const { cause, status } = await startPayment(1.5)
+
+    expect(status).toBe(400)
+    expect(cause.code).toBe('CheckoutInvalid')
+  })
+
+  it('refuses a draft product', async () => {
+    productID = await createProduct(5, { _status: 'draft' })
+
+    expect(await startPayment()).toMatchObject({ cause: { code: 'CheckoutInvalid' }, status: 400 })
+  })
+
+  it('refuses a product with finishes when no finish was chosen', async () => {
+    await payload.db.updateOne({
+      collection: 'products',
+      data: { enableVariants: true },
+      id: productID,
+    })
+
+    expect(await startPayment()).toMatchObject({ cause: { code: 'CheckoutInvalid' }, status: 400 })
+  })
+
+  it.each([
+    ['missing', undefined],
+    ['incomplete', { ...address, postalCode: ' ' }],
+    ['outside the countries on offer', { ...address, country: 'XX' }],
+    ['too long for Stripe', { ...address, addressLine2: 'x'.repeat(500) }],
+  ])('refuses an address that is %s', async (_, shippingAddress) => {
+    const bag = await fillBag([{ product: productID, quantity: 1 }])
+    const result = await continueToPayment(bag, shippingAddress ?? null)
+
+    expect(result).toMatchObject({ cause: { code: 'CheckoutInvalid' }, status: 400 })
+  })
+
+  it('charges the current price of a bag that was filled earlier', async () => {
+    const bag = await fillBag([{ product: productID, quantity: 2 }])
+    await payload.update({
+      collection: 'products',
+      context: { disableRevalidate: true },
+      data: { priceInEUR: 5000 },
+      id: productID,
+    })
+
+    expect((await continueToPayment(bag)).amount).toBe(10000)
+  })
+
+  it('needs the secret of the bag', async () => {
+    const { id } = await fillBag([{ product: productID, quantity: 1 }])
+
+    expect((await continueToPayment({ id, secret: 'wrong' })).status).toBe(404)
+  })
+})
+
+describe('a bag that was already paid for', () => {
+  it.each(['succeeded', 'processing'] as const)(
+    'returns the earlier payment while it is %s and has no order yet',
+    async (status) => {
+      const { bag, paymentIntentID } = await startPayment()
+      payments.get(paymentIntentID).status = status
+      const before = payments.size
+
+      expect(await continueToPayment(bag)).toMatchObject({
+        cause: { code: 'AlreadyPaid' },
+        payment: { client_secret: `${paymentIntentID}_secret`, id: paymentIntentID },
+        status: 409,
+      })
+      expect(payments.size).toBe(before)
+    },
+  )
+
+  it('returns the earlier payment after the order was made', async () => {
+    const { bag, paymentIntentID } = await startPayment()
+    pay(paymentIntentID)
+    await sendWebhook(paymentIntentID)
+
+    expect(await continueToPayment(bag)).toMatchObject({
+      payment: { id: paymentIntentID },
+      status: 409,
+    })
+  })
+
+  it('can be filled and paid for again once it was emptied', async () => {
+    const { bag, paymentIntentID } = await startPayment()
+    pay(paymentIntentID)
+    await sendWebhook(paymentIntentID)
+
+    await post(`/carts/${bag.id}/clear`, { secret: bag.secret })
+    await post(`/carts/${bag.id}/add-item`, {
+      item: { product: productID },
+      quantity: 1,
+      secret: bag.secret,
+    })
+    const second = await continueToPayment(bag)
+
+    expect(second.status).toBe(200)
+    expect(second.paymentIntentID).not.toBe(paymentIntentID)
+  })
+
+  it('can be paid for after an attempt that was abandoned or made with other keys', async () => {
+    const { bag, paymentIntentID } = await startPayment()
+    expect((await continueToPayment(bag)).status).toBe(200)
+
+    payments.delete(paymentIntentID)
+    expect((await continueToPayment(bag)).status).toBe(200)
+  })
+})
+
+describe('stock', () => {
+  it('is not put back when the product is edited after a sale', async () => {
+    const { paymentIntentID } = await startPayment(2)
+    pay(paymentIntentID)
+    await sendWebhook(paymentIntentID)
+
+    const editor = await payload.findByID({ collection: 'products', draft: true, id: productID })
+    expect(editor.inventory).toBe(3)
+
+    await payload.update({
+      collection: 'products',
+      context: { disableRevalidate: true },
+      data: { _status: 'published', inventory: editor.inventory, title: 'New title' },
+      id: productID,
+    })
+    expect(await getStock()).toBe(3)
+  })
+
+  it('warns the shop once when two buyers pay for the last piece', async () => {
+    productID = await createProduct(1)
+    const first = await startPayment()
+    const second = await startPayment()
+    pay(first.paymentIntentID)
+    pay(second.paymentIntentID)
+
+    await sendWebhook(first.paymentIntentID)
+    const warnings = () => emails.filter(({ subject }) => subject.startsWith('Not enough stock'))
+    expect(warnings()).toHaveLength(0)
+
+    await sendWebhook(second.paymentIntentID)
+    await sendWebhook(second.paymentIntentID)
+    expect(await getOrders()).toHaveLength(2)
+    expect(warnings().map(({ to }) => to)).toEqual(['shop@example.com'])
   })
 })
 

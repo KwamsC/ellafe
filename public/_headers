@@ -1,5 +1,6 @@
 /_next/static/*
   Cache-Control: public,max-age=31536000,immutable
 
+# These files are replaced under the same name, so browsers may not keep them for long
 /homepage/*
-  Cache-Control: public,max-age=31536000,immutable
+  Cache-Control: public,max-age=3600,stale-while-revalidate=86400

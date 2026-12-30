@@ -131,6 +131,24 @@ export function shopOrderNotification(order: Order): { html: string; subject: st
   }
 }
 
+export function oversoldNotification(orderID: number): { html: string; subject: string } {
+  return {
+    html: renderEmail({
+      bodyHtml: `
+        <p style="margin:0 0 20px;">Order #${orderID} is paid, but there was not enough stock left. Another customer bought the same item at the same moment.</p>
+        <p style="margin:0;">Restock the item, or contact the customer and refund the order in Stripe.</p>
+      `,
+      cta: {
+        href: `${getServerSideURL()}/admin/collections/orders/${orderID}`,
+        label: 'Open in admin',
+      },
+      preheader: `Order #${orderID} needs your attention.`,
+      title: 'Not enough stock',
+    }),
+    subject: `Not enough stock for Ella'Fé order #${orderID}`,
+  }
+}
+
 export function orderAccessEmail(order: Order, orderURL: string): { html: string; subject: string } {
   return {
     html: renderEmail({

@@ -121,7 +121,7 @@ export const CheckoutPage: React.FC = () => {
         lastClientSecret.current = nextPaymentData.clientSecret
 
         if (nextPaymentData.amount !== cart.subtotal) {
-          setError('Your bag was changed in another window. Please reload this page to see it.')
+          setError('The total of your bag has changed. Please reload this page to see it.')
           return
         }
 
@@ -131,8 +131,15 @@ export const CheckoutPage: React.FC = () => {
 
         try {
           const errorData = caughtError instanceof Error ? JSON.parse(caughtError.message) : {}
+          if (errorData?.cause?.code === 'AlreadyPaid') {
+            router.push(confirmOrderPath(errorData.payment))
+            return
+          }
           if (errorData?.cause?.code === 'OutOfStock') {
             errorMessage = 'One or more items in your cart are out of stock.'
+          }
+          if (errorData?.cause?.code === 'CheckoutInvalid') {
+            errorMessage = errorData.message
           }
         } catch {
           // Keep the default message when the error is not JSON.

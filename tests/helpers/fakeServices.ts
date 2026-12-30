@@ -14,6 +14,7 @@ type FakePayment = {
 /** Stands in for Stripe and Resend. Any other request fails, so tests never reach the network. */
 export const fakeServices = () => {
   const payments = new Map<string, FakePayment>()
+  let paymentCount = 0
   const emails: { subject: string; to: string }[] = []
 
   vi.stubGlobal('fetch', async (input: Request | string | URL, init?: RequestInit) => {
@@ -30,7 +31,7 @@ export const fakeServices = () => {
     if (route === 'POST api.stripe.com/v1/customers') return Response.json({ id: 'cus_1' })
     if (route === 'POST api.stripe.com/v1/payment_intents') {
       const form = new URLSearchParams(await request.text())
-      const id = `pi_${payments.size + 1}`
+      const id = `pi_${++paymentCount}`
       const metadata: Record<string, string> = {}
       form.forEach((value, key) => {
         const name = /^metadata\[(.+)\]$/.exec(key)?.[1]
@@ -52,6 +53,10 @@ export const fakeServices = () => {
     const payment = payments.get(pathname.split('/').pop())
     if (route.startsWith('GET api.stripe.com/v1/payment_intents/') && payment) {
       return Response.json(payment)
+    }
+    if (route.startsWith('GET api.stripe.com/v1/payment_intents/')) {
+      const error = { code: 'resource_missing', type: 'invalid_request_error' }
+      return Response.json({ error }, { status: 404 })
     }
 
     throw new Error(`Unexpected request in a test: ${route}`)

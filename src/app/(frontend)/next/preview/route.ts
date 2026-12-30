@@ -5,6 +5,8 @@ import { draftMode } from 'next/headers'
 import { redirect } from 'next/navigation'
 import { NextRequest } from 'next/server'
 
+import { checkRole } from '@/access/utilities'
+import type { User } from '@/payload-types'
 import configPromise from '@payload-config'
 
 export async function GET(req: NextRequest): Promise<Response> {
@@ -29,13 +31,13 @@ export async function GET(req: NextRequest): Promise<Response> {
     return new Response('This endpoint can only be used for relative previews', { status: 500 })
   }
 
-  let user
+  let user: null | User
 
   try {
-    user = await payload.auth({
+    ;({ user } = await payload.auth({
       req: req as unknown as PayloadRequest,
       headers: req.headers,
-    })
+    }))
   } catch (error) {
     payload.logger.error({ err: error }, 'Error verifying token for live preview')
     return new Response('You are not allowed to preview this page', { status: 403 })
@@ -43,12 +45,10 @@ export async function GET(req: NextRequest): Promise<Response> {
 
   const draft = await draftMode()
 
-  if (!user) {
+  if (!checkRole(['admin'], user)) {
     draft.disable()
     return new Response('You are not allowed to preview this page', { status: 403 })
   }
-
-  // You can add additional checks here to see if the user is allowed to preview this page
 
   draft.enable()
 
